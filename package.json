@@ -26,7 +26,7 @@
   "dependencies": {
     "azure-devops-extension-api": "~1.157.0",
     "azure-devops-extension-sdk": "~2.0.11",
-    "azure-devops-ui": "2.166.98",
+    "azure-devops-ui": "2.283.0",
     "chart.js": "^2.9.4",
     "es6-promise": "4.2.8",
     "react": "16.14.0",

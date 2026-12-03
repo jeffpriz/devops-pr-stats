@@ -42,7 +42,7 @@ module.exports = {
                 use: ["style-loader", "css-loader"],
             },
             {
-                test: /\.woff$/,
+                test: /\.woff2?$/,
                 type: "asset/inline"
             },
             {
