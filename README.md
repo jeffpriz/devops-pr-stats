@@ -4,6 +4,8 @@
 
 This Extension to Azure DevOps will give you a new Hub in your repositories section that is aimed at providing some statistical insights in to your Pull Request process.  This will show you things like the average time a PR is open.  It will show you what branches are getting pull requests created for.  It will show you who is approving the Pull Requests, and what their voting trends are.  It will also show you what Groups have been assigned as reviewers of the Pull Requests are, and show you their voting history on the Pull Requests for your repository.
 
+Filter the retrieved completed PRs by source branch using the textbox. Enter a full branch name or use `*` as a wildcard (for example, `feature/*`); leave it blank to include all branches. The filter applies to the most recent 500 PRs retrieved by the extension.
+
 
 
 ## Images
