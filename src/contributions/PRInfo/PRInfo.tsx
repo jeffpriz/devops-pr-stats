@@ -1,13 +1,13 @@
 import * as React from "react";
 import * as SDK from "azure-devops-extension-sdk";
 import * as API from "azure-devops-extension-api";
-import { GitServiceIds, IVersionControlRepositoryService } from "azure-devops-extension-api/Git/GitServices";
+import { GitServiceIds, IVersionControlRepositoryService } from "azure-devops-extension-api/Git";
 import { Header, TitleSize } from "azure-devops-ui/Header";
 import { Page } from "azure-devops-ui/Page";
 import { GitRestClient, GitPullRequest, PullRequestStatus, GitPullRequestSearchCriteria, GitBranchStats } from "azure-devops-extension-api/Git";
 import { CommonServiceIds, getClient } from "azure-devops-extension-api";
 import { showRootComponent } from "../../Common";
-import { GitRepository, IdentityRefWithVote } from "azure-devops-extension-api/Git/Git";
+import { GitRepository, IdentityRefWithVote } from "azure-devops-extension-api/Git";
 import {  fixedColumns,  ITableItem } from "./TableData";
 import { getPieChartInfo, getStackedBarChartInfo, stackedChartOptions,BarChartSize, getDurationBarChartInfo,getPullRequestsCompletedChartInfo } from "./ChartingInfo";
 import { ArrayItemProvider } from "azure-devops-ui/Utilities/Provider";
@@ -172,7 +172,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
     {
         if(repositoryID)
         {            
-            let searchCriteria: GitPullRequestSearchCriteria = {status:PullRequestStatus.Completed, includeLinks:true, creatorId:"", reviewerId: "", repositoryId: repositoryID, sourceRefName: "",targetRefName:"", sourceRepositoryId: repositoryID};
+            let searchCriteria = {status:PullRequestStatus.Completed, includeLinks:true, creatorId:"", reviewerId: "", repositoryId: repositoryID, sourceRefName: "",targetRefName:"", sourceRepositoryId: repositoryID} as GitPullRequestSearchCriteria;
             let prList: GitPullRequest[] = await API.getClient(GitRestClient).getPullRequests(repositoryID, searchCriteria);
 
         }
@@ -318,7 +318,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
     ///
     public async retrievePullRequestRowsFromADO(repositoryId:string): Promise<GitPullRequest[]>
     {
-        let searchCriteria: GitPullRequestSearchCriteria = {status:PullRequestStatus.Completed, includeLinks:false, creatorId: "", reviewerId: "", repositoryId: "", sourceRefName: "",targetRefName:"", sourceRepositoryId: ""};
+        let searchCriteria = {status:PullRequestStatus.Completed, includeLinks:false, creatorId: "", reviewerId: "", repositoryId: "", sourceRefName: "",targetRefName:"", sourceRepositoryId: ""} as GitPullRequestSearchCriteria;
         const client = getClient(GitRestClient);
         let prList = client.getPullRequests(repositoryId, searchCriteria,undefined,undefined,undefined,500);
 

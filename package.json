@@ -24,8 +24,8 @@
     "publish-extension": "tfx extension publish --manifest-globs azure-devops-extension.json src/contributions/PRInfo/PRInfo.json"
   },
   "dependencies": {
-    "azure-devops-extension-api": "~1.157.0",
-    "azure-devops-extension-sdk": "~2.0.11",
+    "azure-devops-extension-api": "5.281.0",
+    "azure-devops-extension-sdk": "4.2.0",
     "azure-devops-ui": "2.283.0",
     "chart.js": "^2.9.4",
     "es6-promise": "4.2.8",
