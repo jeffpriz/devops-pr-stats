@@ -43,9 +43,7 @@ module.exports = {
             },
             {
                 test: /\.woff$/,
-                use: [{
-                    loader: 'base64-inline-loader'
-                }]
+                type: "asset/inline"
             },
             {
                 test: /\.html$/,
@@ -56,7 +54,9 @@ module.exports = {
         ]
     },
     plugins: [
-        new CopyWebpackPlugin([ { from: "**/*.html", context: "src/contributions" }]),
-        new CopyWebpackPlugin([ { from: "**/*.png", context: "src/contributions" }])
+        new CopyWebpackPlugin({ patterns: [
+            { from: "**/*.html", context: "src/contributions" },
+            { from: "**/*.png", context: "src/contributions" }
+        ] })
     ]
 };

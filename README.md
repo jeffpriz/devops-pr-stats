@@ -6,6 +6,9 @@ This Extension to Azure DevOps will give you a new Hub in your repositories sect
 
 Filter the retrieved completed PRs by source branch using the textbox. Enter a full branch name or use `*` as a wildcard (for example, `feature/*`); leave it blank to include all branches. The filter applies to the most recent 500 PRs retrieved by the extension.
 
+## Development
+Use Node.js 24 and run `npm ci` followed by `npm run compile`. React remains on 16.14 because the Azure DevOps UI and chart components declare React 16 peer dependencies.
+
 
 
 ## Images

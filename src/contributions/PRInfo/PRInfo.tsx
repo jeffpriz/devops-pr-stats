@@ -161,7 +161,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         }
         catch(ex)
         {
-            exception = " Error Retrieving Pull Requests -- " + ex.toString();
+            exception = " Error Retrieving Pull Requests -- " + String(ex);
             this.toastError(exception);
             
         }
@@ -375,7 +375,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         }
         catch(ex)
         {
-            let exception = " Error Retrieving Pull Requests -- " + ex.toString();
+            let exception = " Error Retrieving Pull Requests -- " + String(ex);
             this.toastError("Getting Rows: " + exception);
         }
 
