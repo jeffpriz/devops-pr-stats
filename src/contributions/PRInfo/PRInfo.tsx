@@ -24,6 +24,7 @@ import { IListBoxItem } from "azure-devops-ui/ListBox";
 import { Observer } from "azure-devops-ui/Observer";
 import { DropdownSelection } from "azure-devops-ui/Utilities/DropdownSelection";
 import { tooltipString } from "azure-devops-ui/Utilities/Date";
+import { matchesSourceBranch } from "./branchFilter";
 
 
 interface IRepositoryServiceHubContentState {
@@ -33,6 +34,7 @@ interface IRepositoryServiceHubContentState {
     isToastFadingOut: boolean;
     foundCompletedPRs: boolean;
     doneLoading:boolean;
+    sourceBranchFilter:string;
 }
 
 
@@ -64,6 +66,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
     private completedDate:ObservableValue<Date>;
     private displayText:ObservableValue<string>;
     private rawPRCount:number= 0;
+    private pullRequests:GitPullRequest[] = [];
     private dateSelection:DropdownSelection;
     private mondayBeforeEarliestPR:Date = new Date();
     private durationSlices:statKeepers.IDurationSlice[] = [];
@@ -81,7 +84,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         super(props);
         this.tableArrayData=this.getTableItemProvider([]);
         this.itemProvider = new ObservableArray<ITableItem | ObservableValue<ITableItem | undefined>>(this.getTableItemProvider([]).value);
-        this.state = { repository: null,   exception: "", isToastFadingOut:false, isToastVisible:false, foundCompletedPRs:true, doneLoading:false};        
+        this.state = { repository: null,   exception: "", isToastFadingOut:false, isToastVisible:false, foundCompletedPRs:true, doneLoading:false, sourceBranchFilter:""};
         this.durationDisplayObject = {days:0, hours:0, minutes:0, seconds:0, milliseconds:0};
         
         this.myBarChartDims = {height:250, width:500};
@@ -189,6 +192,10 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         this.handleDateChange();
     };
 
+    private onSourceBranchFilterChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        this.setState({sourceBranchFilter:event.currentTarget.value}, () => this.updatePullRequestData());
+    };
+
     private GetTableDataFunctions(prList:GitPullRequest[]):ArrayItemProvider<ITableItem>
     {
         if(prList)
@@ -208,15 +215,9 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
     {
         if(this.state.repository)
         {
-            let prList:GitPullRequest[] = await this.retrievePullRequestRowsFromADO(this.state.repository.id);
-            prList = prList.sort(statKeepers.ComparePRClosedDate);
-            let prTableList = await this.getPullRequestRows(prList);
-            this.rawPRCount =  prList.length;
-            this.GetTableDataFunctions(prList);
-            this.AssembleData();
-            //this.mondayBeforeEarliestPR = statKeepers.getMondayBeforeEarliestPR(prList);
-            this.mondayBeforeEarliestPR = statKeepers.getMondayBeforeEarliestPR(prList);
-            this.durationSlices = statKeepers.getPRDurationSlices(prList);
+            this.pullRequests = (await this.retrievePullRequestRowsFromADO(this.state.repository.id)).sort(statKeepers.ComparePRClosedDate);
+            this.rawPRCount = this.pullRequests.length;
+            this.updatePullRequestData();
         }
         else
         {
@@ -224,13 +225,22 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         }
     }
 
+    private updatePullRequestData()
+    {
+        let prList = this.pullRequests.filter(pr => matchesSourceBranch(pr.sourceRefName, this.state.sourceBranchFilter));
+        this.itemProvider = new ObservableArray<ITableItem | ObservableValue<ITableItem | undefined>>([]);
+        this.GetTableDataFunctions(prList);
+        this.mondayBeforeEarliestPR = statKeepers.getMondayBeforeEarliestPR(prList);
+        this.durationSlices = statKeepers.getPRDurationSlices(prList);
+        this.AssembleData();
+    }
+
     private async handleDateChange()
     {
-        
         this.setState({doneLoading:false});
         if(this.state.repository)
-        {            
-            this.LoadData();
+        {
+            await this.LoadData();
         }
         this.setState({doneLoading:true});
     }
@@ -585,7 +595,11 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                 />  
                                             </span>
                                             <span className="flex-cell">
-
+                                                <label>
+                                                    Source branch (use * as a wildcard):{" "}
+                                                    <input type="text" value={this.state.sourceBranchFilter}
+                                                        onChange={this.onSourceBranchFilterChange} placeholder="feature/*" />
+                                                </label>
                                             </span>
                                         </div>
                                     </div>
