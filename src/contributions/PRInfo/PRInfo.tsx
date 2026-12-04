@@ -623,27 +623,27 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                         <br></br>
                                     </div>
                                             <div className="flex-row">
-                                                    <div className="flex-column" style={{minWidth:"350px"}}>
+                                                    <div className="flex-column" style={{minWidth:"540px"}}>
                                                         <div className="flex-row">
                                                         <Card titleProps={{text: this.displayText.value}} >          
-                                                        <div className="flex-cell" style={{ flexWrap: "wrap", minWidth:"350px"}}>                                
-                                                                <div className="flex-column" style={{ minWidth: "310px" }} key={1}>                                              
-                                                                    <div className="body-m secondary-text flex-center" style={{ minWidth: "350px", textAlign:"center" }}>Count</div>
-                                                                    <div className="title-m flex-center" style={{ minWidth: "350px", textAlign:"center" }}>{this.PRCount}</div>  
+                                                        <div className="flex-cell" style={{ flexWrap: "wrap", minWidth:"500px"}}>
+                                                                <div className="flex-column" style={{ minWidth: "465px" }} key={1}>
+                                                                    <div className="body-m secondary-text flex-center" style={{ minWidth: "465px", textAlign:"center" }}>Count</div>
+                                                                    <div className="title-m flex-center" style={{ minWidth: "465px", textAlign:"center" }}>{this.PRCount}</div>
                                                                 </div>
                                                         </div>                                                      
                                                         </Card>
                                                         </div>
                                                         <div className="flex-row"> 
-                                                        <div className="flex-cell flex-grow" style={{minWidth:"350px"}}>
+                                                        <div className="flex-cell flex-grow" style={{minWidth:"500px"}}>
                                                         <Card titleProps={{ text:"Closed Pull Requests"}}>
-                                                            <div className="flex-cell" style={{minWidth:"315px"}}>
+                                                            <div className="flex-cell" style={{minWidth:"465px"}}>
                                                                 <table>
                                                                     <tr><td>
-                                                                    <div style={{minWidth:"315px"}}><Bar data={closedPRChartData} height={200}></Bar></div>    
+                                                                    <div style={{minWidth:"465px"}}><Bar data={closedPRChartData} height={200}></Bar></div>
                                                                     </td></tr>
                                                                     <tr><td>
-                                                                    <div className="body-xs" style={{minWidth:"315px"}}>Trends for the last year (max last 500 PRs)</div>                                                                
+                                                                    <div className="body-xs" style={{minWidth:"465px"}}>Trends for the last year (max last 500 PRs)</div>
                                                                     </td></tr>
                                                                 </table>
                                                             </div>
@@ -651,10 +651,10 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                         </div>
                                                     </div>
                                                     </div>
-                                                    <div className="flex-column" style={{minWidth:"350px"}}>
+                                                    <div className="flex-column" style={{minWidth:"540px"}}>
                                                     <div className="flex-row">
                                                     <Card titleProps={{text: "Average Time Pull Requests are Open"}}>
-                                                        <div className="flex-cell" style={{ flexWrap: "wrap", textAlign:"center", minWidth:"350px"}}>
+                                                        <div className="flex-cell" style={{ flexWrap: "wrap", textAlign:"center", minWidth:"465px"}}>
                                                                 <div className="flex-column" style={{ minWidth: "70px" }} key={1}>
                                                                     <div className="body-m secondary-text">Days</div>
                                                                     <div className="title-m primary-text flex-center">{this.durationDisplayObject.days.toString()}</div>
@@ -675,15 +675,15 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                     </Card>
                                                     </div>
                                                     <div className="flex-row">
-                                                        <div className="flex-cell" style={{minWidth:"350px"}}>
+                                                        <div className="flex-cell" style={{minWidth:"500px"}}>
                                                         <Card titleProps={{ text:"Open Time Trends (2 week interval)"}}>
-                                                            <div className="flex-cell" style={{minWidth:"315px"}}>   
+                                                            <div className="flex-cell" style={{minWidth:"465px"}}>
                                                             <table>
                                                                     <tr><td>
-                                                                    <div className="flex-cell" style={{minWidth:"315px"}}><Bar data={durationTrenChartData} height={200}></Bar></div>   
+                                                                    <div className="flex-cell" style={{minWidth:"465px"}}><Bar data={durationTrenChartData} height={200}></Bar></div>
                                                                     </td></tr>                                                                                                                       
                                                                     <tr><td>
-                                                                    <div className="flex-cell body-xs" style={{minWidth:"315px"}}>Trends for the last year (max last 500 PRs)</div>
+                                                                    <div className="flex-cell body-xs" style={{minWidth:"465px"}}>Trends for the last year (max last 500 PRs)</div>
                                                                     </td></tr>                                                                
                                                             </table>
                                                             </div>
@@ -755,9 +755,9 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                 </div>
                                                 {/* Removing the Doughnut when there are too many reviewers */}
                                                 {smallNumberOfReviewers && 
-                                                    <div className="flex-column" style={{minWidth:"500px"}}>
+                                                    <div className="flex-column" style={{minWidth:"590px"}}>
                                                         <Card className="flex-grow">
-                                                            <div className="flex-row flex-grow flex-cell" style={{minWidth:"500px",height:"220"}}>
+                                                            <div className="flex-row flex-grow flex-cell" style={{minWidth:"550px",height:"220"}}>
                                                                 <Doughnut  data={reviewerPieChartData} height={220}></Doughnut>
                                                             </div>
                                                         </Card>
