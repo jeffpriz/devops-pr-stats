@@ -79,6 +79,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         { text: "Last 30 Days", id: "30" },
         { text: "Last 60 Days", id: "60" },
         { text: "Last 90 Days", id: "90" },
+        { text: "Last 1 Year", id: "365" },
         { text: "Top 500 PRs", id: "top-500" },
         { text: "Top 1000 PRs", id: "top-1000" },
         { text: "Top 1500 PRs", id: "top-1500" },
