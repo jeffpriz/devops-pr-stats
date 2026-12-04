@@ -17,7 +17,7 @@ steps:
   displayName: 'package'
 
 - script: |
-    npm run package-extension-test
+    npm run package-test-extension
   displayName: 'package test version'
   
 - task: CopyFiles@2
