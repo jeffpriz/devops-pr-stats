@@ -47,8 +47,12 @@
 
 .prinfo-data-card {
     align-self: flex-start;
+    box-sizing: border-box;
     flex-grow: 0;
     height: auto;
+    max-width: 500px;
+    min-width: 500px;
+    width: 500px;
 }
 
 .prinfo-equal-width-panel {
