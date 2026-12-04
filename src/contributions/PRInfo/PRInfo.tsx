@@ -63,11 +63,12 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
     public myBarChartDims:BarChartSize;
     public PRCount:number = 0;
     //private completedDate:Date;
-    private readonly TOP500_Selection_ID = "3650";
     private readonly dayMilliseconds:number = ( 24 * 60 * 60 * 1000);
+    private readonly pullRequestsPageSize:number = 500;
     private completedDate:ObservableValue<Date>;
     private displayText:ObservableValue<string>;
     private rawPRCount:number= 0;
+    private selectedPRLimit:number | undefined = undefined;
     private pullRequests:GitPullRequest[] = [];
     private dateSelection:DropdownSelection;
     private mondayBeforeEarliestPR:Date = new Date();
@@ -78,7 +79,12 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         { text: "Last 30 Days", id: "30" },
         { text: "Last 60 Days", id: "60" },
         { text: "Last 90 Days", id: "90" },
-        { text: "Top 500 PRs", id: this.TOP500_Selection_ID }
+        { text: "Last 1 Year", id: "365" },
+        { text: "Top 500 PRs", id: "top-500" },
+        { text: "Top 1000 PRs", id: "top-1000" },
+        { text: "Top 1500 PRs", id: "top-1500" },
+        { text: "Top 2000 PRs", id: "top-2000" },
+        { text: "Top 2500 PRs", id: "top-2500" }
 
     ];
 
@@ -124,7 +130,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         let dateOffset:number =0;
         if(this.dateSelectionChoices.length >= ndx)
         {
-            dateOffset = Number.parseInt(this.dateSelectionChoices[ndx].id);
+            dateOffset = this.getPRLimit(this.dateSelectionChoices[ndx].id) || Number.parseInt(this.dateSelectionChoices[ndx].id);
         }
         let RetDate:Date = new Date(new Date().getTime() - (dateOffset * this.dayMilliseconds));
 
@@ -182,13 +188,15 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
     }
 
     private onSelect = (event: React.SyntheticEvent<HTMLElement>, item: IListBoxItem<{}>) => {
-        this.completedDate.value = new Date((new Date().getTime() - (Number.parseInt(item.id) * this.dayMilliseconds)))
-        if(item.id == this.TOP500_Selection_ID)
+        this.selectedPRLimit = this.getPRLimit(item.id);
+        if(this.selectedPRLimit)
         {
-            this.displayText.value = "Top 500";
+            this.completedDate.value = new Date(0);
+            this.displayText.value = "Top " + this.selectedPRLimit;
         }
         else
         {
+            this.completedDate.value = new Date((new Date().getTime() - (Number.parseInt(item.id) * this.dayMilliseconds)))
             this.displayText.value =  "Completed Since " + this.completedDate.value.toLocaleDateString();
         }
         this.approverList.value = [];
@@ -329,9 +337,39 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
     {
         let searchCriteria = {status:PullRequestStatus.Completed, includeLinks:false, creatorId: "", reviewerId: "", repositoryId: "", sourceRefName: "",targetRefName:"", sourceRepositoryId: ""} as GitPullRequestSearchCriteria;
         const client = getClient(GitRestClient);
-        let prList = client.getPullRequests(repositoryId, searchCriteria,undefined,undefined,undefined,500);
+        let prList:GitPullRequest[] = [];
+        let skip = 0;
+
+        while(!this.selectedPRLimit || prList.length < this.selectedPRLimit)
+        {
+            const remaining = this.selectedPRLimit ? this.selectedPRLimit - prList.length : this.pullRequestsPageSize;
+            const pageSize = Math.min(this.pullRequestsPageSize, remaining);
+            const page = await client.getPullRequests(repositoryId, searchCriteria, undefined, undefined, skip, pageSize);
+            prList = prList.concat(page);
+            skip += page.length;
+
+            if(page.length === 0)
+            {
+                break;
+            }
+
+            if(!this.selectedPRLimit && page.some(pr => pr.closedDate < this.completedDate.value))
+            {
+                break;
+            }
+        }
 
         return prList;
+    }
+
+    private getPRLimit(selectionId:string):number | undefined
+    {
+        if(selectionId.indexOf("top-") !== 0)
+        {
+            return undefined;
+        }
+
+        return Number.parseInt(selectionId.substring(4));
     }
 
 
@@ -643,7 +681,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                                     <div><Bar data={closedPRChartData} height={200}></Bar></div>
                                                                     </td></tr>
                                                                     <tr><td>
-                                                                    <div className="body-xs">Trends for the last year (max last 500 PRs)</div>
+                                                                    <div className="body-xs">Trends for the selected pull requests</div>
                                                                     </td></tr>
                                                                 </table>
                                                             </div>
@@ -683,7 +721,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                                     <div className="flex-cell"><Bar data={durationTrenChartData} height={200}></Bar></div>
                                                                     </td></tr>                                                                                                                       
                                                                     <tr><td>
-                                                                    <div className="flex-cell body-xs">Trends for the last year (max last 500 PRs)</div>
+                                                                    <div className="flex-cell body-xs">Trends for the selected pull requests</div>
                                                                     </td></tr>                                                                
                                                             </table>
                                                             </div>
