@@ -606,14 +606,14 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                             <span className="flex-cell">
                                                 <label>
                                                     Source branch (use * as a wildcard):{" "}
-                                                    <input type="text" value={this.state.sourceBranchFilter}
+                                                    <input className="prinfo-branch-filter" type="text" value={this.state.sourceBranchFilter}
                                                         onChange={this.onSourceBranchFilterChange} placeholder="feature/*" />
                                                 </label>
                                             </span>
                                             <span className="flex-cell">
                                                 <label>
                                                     Target branch (use * as a wildcard):{" "}
-                                                    <input type="text" value={this.state.targetBranchFilter}
+                                                    <input className="prinfo-branch-filter" type="text" value={this.state.targetBranchFilter}
                                                         onChange={this.onTargetBranchFilterChange} placeholder="main" />
                                                 </label>
                                             </span>

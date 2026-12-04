@@ -4,6 +4,12 @@
     display: flex;
 }
 .amcharts-chart-div a {display:none !important;}
+
+.prinfo-branch-filter {
+    background-color: transparent;
+    border: 1px solid var(--text-secondary-color, #666666);
+    color: var(--text-primary-color, inherit);
+}
 #root {
     -webkit-box-sizing: border-box;
     -moz-box-sizing: border-box;
