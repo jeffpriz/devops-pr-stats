@@ -4,9 +4,73 @@
     display: flex;
 }
 .amcharts-chart-div a {display:none !important;}
+
+.prinfo-branch-filter {
+    background-color: transparent;
+    border: 1px solid var(--text-secondary-color, #666666);
+    color: var(--text-primary-color, inherit);
+}
 #root {
     -webkit-box-sizing: border-box;
     -moz-box-sizing: border-box;
     box-sizing: border-box;
     padding: 10px;
   }
+
+.prinfo-data-table {
+    border-collapse: collapse;
+    height: auto;
+    table-layout: fixed;
+    width: 100%;
+
+    tr {
+        height: 28px;
+    }
+
+    th,
+    td {
+        height: 28px;
+        line-height: 20px;
+        padding: 2px 8px;
+        vertical-align: middle;
+    }
+
+    th {
+        border-bottom: 1px solid rgba(127, 127, 127, 0.4);
+        font-weight: 600;
+    }
+
+    tbody tr:not(:last-child) td {
+        border-bottom: 1px solid rgba(127, 127, 127, 0.2);
+    }
+}
+
+.prinfo-data-card {
+    align-self: flex-start;
+    box-sizing: border-box;
+    flex-grow: 0;
+    height: auto;
+    max-width: 500px;
+    min-width: 500px;
+    width: 500px;
+}
+
+.prinfo-equal-width-panel {
+    box-sizing: border-box;
+    min-width: 500px;
+    overflow-x: hidden;
+    width: 500px;
+
+    > div,
+    .flex-cell,
+    table {
+        box-sizing: border-box;
+        max-width: 100%;
+        min-width: 0;
+        width: 100%;
+    }
+
+    canvas {
+        max-width: 100% !important;
+    }
+}
