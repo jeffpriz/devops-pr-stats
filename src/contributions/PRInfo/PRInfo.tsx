@@ -9,7 +9,7 @@ import { CommonServiceIds, getClient } from "azure-devops-extension-api";
 import { showRootComponent } from "../../Common";
 import { GitRepository, IdentityRefWithVote } from "azure-devops-extension-api/Git";
 import {  fixedColumns,  ITableItem } from "./TableData";
-import { getPieChartInfo, getStackedBarChartInfo, stackedChartOptions, getDurationBarChartInfo,getPullRequestsCompletedChartInfo } from "./ChartingInfo";
+import { getPieChartInfo, getStackedBarChartInfo, stackedChartOptions,BarChartSize, getDurationBarChartInfo,getPullRequestsCompletedChartInfo } from "./ChartingInfo";
 import { ArrayItemProvider } from "azure-devops-ui/Utilities/Provider";
 import { Card } from "azure-devops-ui/Card";
 import { Table } from "azure-devops-ui/Table";
@@ -60,6 +60,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
     private approvalGroupDictionary: Map<string, statKeepers.IReviewWithVote>;
     public readonly noReviewerText:string ="No Reviewer";
 
+    public myBarChartDims:BarChartSize;
     public PRCount:number = 0;
     //private completedDate:Date;
     private readonly TOP500_Selection_ID = "3650";
@@ -88,6 +89,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         this.state = { repository: null,   exception: "", isToastFadingOut:false, isToastVisible:false, foundCompletedPRs:true, doneLoading:false, sourceBranchFilter:"", targetBranchFilter:""};
         this.durationDisplayObject = {days:0, hours:0, minutes:0, seconds:0, milliseconds:0};
         
+        this.myBarChartDims = {height:250, width:500};
 
 
         
@@ -620,33 +622,39 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                     <div className="flex-row">
                                         <br></br>
                                     </div>
-                                            <div className="flex-row prinfo-panel-row">
-                                                    <div className="flex-column prinfo-panel-column">
+                                            <div className="flex-row">
+                                                    <div className="flex-column" style={{minWidth:"350px"}}>
                                                         <div className="flex-row">
-                                                        <Card className="prinfo-panel" titleProps={{text: this.displayText.value}} >
-                                                        <div className="flex-cell prinfo-stats">
-                                                                <div className="flex-column" key={1}>
-                                                                    <div className="body-m secondary-text flex-center">Count</div>
-                                                                    <div className="title-m flex-center">{this.PRCount}</div>
+                                                        <Card titleProps={{text: this.displayText.value}} >          
+                                                        <div className="flex-cell" style={{ flexWrap: "wrap", minWidth:"350px"}}>                                
+                                                                <div className="flex-column" style={{ minWidth: "310px" }} key={1}>                                              
+                                                                    <div className="body-m secondary-text flex-center" style={{ minWidth: "350px", textAlign:"center" }}>Count</div>
+                                                                    <div className="title-m flex-center" style={{ minWidth: "350px", textAlign:"center" }}>{this.PRCount}</div>  
                                                                 </div>
                                                         </div>                                                      
                                                         </Card>
                                                         </div>
                                                         <div className="flex-row"> 
-                                                        <div className="flex-cell flex-grow">
-                                                        <Card className="prinfo-panel" titleProps={{ text:"Closed Pull Requests"}}>
-                                                            <div className="flex-cell flex-column">
-                                                                <div className="prinfo-chart"><Bar data={closedPRChartData} height={200}></Bar></div>
-                                                                <div className="body-xs">Trends for the last year (max last 500 PRs)</div>
+                                                        <div className="flex-cell flex-grow" style={{minWidth:"350px"}}>
+                                                        <Card titleProps={{ text:"Closed Pull Requests"}}>
+                                                            <div className="flex-cell" style={{minWidth:"315px"}}>
+                                                                <table>
+                                                                    <tr><td>
+                                                                    <div style={{minWidth:"315px"}}><Bar data={closedPRChartData} height={200}></Bar></div>    
+                                                                    </td></tr>
+                                                                    <tr><td>
+                                                                    <div className="body-xs" style={{minWidth:"315px"}}>Trends for the last year (max last 500 PRs)</div>                                                                
+                                                                    </td></tr>
+                                                                </table>
                                                             </div>
                                                         </Card>
                                                         </div>
                                                     </div>
                                                     </div>
-                                                    <div className="flex-column prinfo-panel-column">
+                                                    <div className="flex-column" style={{minWidth:"350px"}}>
                                                     <div className="flex-row">
-                                                    <Card className="prinfo-panel" titleProps={{text: "Average Time Pull Requests are Open"}}>
-                                                        <div className="flex-cell prinfo-stats">
+                                                    <Card titleProps={{text: "Average Time Pull Requests are Open"}}>
+                                                        <div className="flex-cell" style={{ flexWrap: "wrap", textAlign:"center", minWidth:"350px"}}>
                                                                 <div className="flex-column" style={{ minWidth: "70px" }} key={1}>
                                                                     <div className="body-m secondary-text">Days</div>
                                                                     <div className="title-m primary-text flex-center">{this.durationDisplayObject.days.toString()}</div>
@@ -667,39 +675,45 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                     </Card>
                                                     </div>
                                                     <div className="flex-row">
-                                                        <div className="flex-cell">
-                                                        <Card className="prinfo-panel" titleProps={{ text:"Open Time Trends (2 week interval)"}}>
-                                                            <div className="flex-cell flex-column">
-                                                                <div className="prinfo-chart"><Bar data={durationTrenChartData} height={200}></Bar></div>
-                                                                <div className="body-xs">Trends for the last year (max last 500 PRs)</div>
+                                                        <div className="flex-cell" style={{minWidth:"350px"}}>
+                                                        <Card titleProps={{ text:"Open Time Trends (2 week interval)"}}>
+                                                            <div className="flex-cell" style={{minWidth:"315px"}}>   
+                                                            <table>
+                                                                    <tr><td>
+                                                                    <div className="flex-cell" style={{minWidth:"315px"}}><Bar data={durationTrenChartData} height={200}></Bar></div>   
+                                                                    </td></tr>                                                                                                                       
+                                                                    <tr><td>
+                                                                    <div className="flex-cell body-xs" style={{minWidth:"315px"}}>Trends for the last year (max last 500 PRs)</div>
+                                                                    </td></tr>                                                                
+                                                            </table>
                                                             </div>
                                                         </Card>
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <div className="flex-column prinfo-panel-column">
-                                                    <Card className="prinfo-panel prinfo-data-card" titleProps={{ text: "Target Branches" }}>
+                                                <div className="flex-column" style={{minWidth:"350px"}}>
+                                                    <Card className="flex-grow"  titleProps={{ text: "Target Branches" }}>
                                                     <div className="flex-row" style={{ flexWrap: "wrap" }}>
-                                                        <table className="prinfo-data-table">
+                                                        <table>
                                                             <thead>
                                                                 <td></td>
-                                                                <td style={{textAlign:"center"}}>Count</td>
-                                                                <td style={{textAlign:"center"}}>Percent</td>
+                                                                <td style={{alignContent:"center", textAlign:"center", minWidth:"85px"}}>Count</td>
+                                                                <td style={{alignContent:"center", textAlign:"center", minWidth:"85px"}}>Percent</td>
                                                             </thead>
                                                         {this.targetBranches.map((items, index) => (
                                                             <tr>
                                                                 <td className="body-m secondary-text">{items.name}</td>
-                                                                <td className="body-m primary-text" style={{textAlign:"center"}}>{items.value}</td>
-                                                                <td className="body-m primary-text" style={{textAlign:"center"}}>{(items.value / this.PRCount * 100).toFixed(2)}%</td>
+                                                                <td className="body-m primary-text flex-center" style={{alignContent:"center", textAlign:"center", minWidth:"85px"}}>{items.value}</td>
+                                                                <td className="body-m primary-text flex-center" style={{alignContent:"center", textAlign:"center", minWidth:"85px"}}>{(items.value / this.PRCount * 100).toFixed(2)}%</td>
                                                             </tr>
                                                         ))}
                                                         </table>
                                                         </div>
                                                     </Card>
                                                 </div>
-                                                <div className="flex-column prinfo-panel-column">
-                                                    <Card className="prinfo-panel">
-                                                    <div className="flex-row prinfo-chart">
+                                                <div className="flex-column" style={{minWidth:"450"}}>
+                                                    <Card className="flex-grow">
+                                                    <div className="flex-row" style={{minWidth:"450px"}}>
                                                             <Doughnut data={targetBranchChartData} height={200}>
                                                             </Doughnut>
                                                         </div>
@@ -709,15 +723,15 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                             <div className="flex-row">
       
                                             </div>
-                                            <div className="flex-row prinfo-panel-row">
-                                                <div className="flex-column prinfo-panel-column">
-                                                    <Card className="prinfo-panel prinfo-data-card" titleProps={{ text: "PR Code Reviewers" }}>
+                                            <div className="flex-row">
+                                                <div className="flex-column" style={{minWidth:"350px"}}>
+                                                    <Card className="flex-grow" titleProps={{ text: "PR Code Reviewers" }}>
                                                         <div className="flex-row" style={{ flexWrap: "wrap" }}>             
-                                                        <table className="prinfo-data-table">
+                                                        <table>                   
                                                             <thead>
                                                                 <td></td>
-                                                                <td style={{textAlign:"center"}}>Count</td>
-                                                                <td style={{textAlign:"center"}}>Percent of PRs</td>
+                                                                <td style={{alignContent:"center", textAlign:"center", minWidth:"60px"}}>Count</td>
+                                                                <td style={{alignContent:"center", textAlign:"center", minWidth:"100px"}}>Percent of PRs</td>
 
                                                             </thead>
                                                             <Observer selectedItem={this.approverList}>
@@ -726,9 +740,9 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                                         <>
                                                                             {props.selectedItem.map((items, index) => (
                                                                             <tr>
-                                                                                <td className="body-m secondary-text">{items.name}</td>
-                                                                                <td className="body-m primary-text" style={{textAlign:"center"}}>{items.value}</td>
-                                                                                <td style={{textAlign:"center"}}>{(items.value / this.PRCount * 100).toFixed(2)}%</td>
+                                                                                <td className="body-m secondary-text flex-center">{items.name}</td>
+                                                                                <td className="body-m primary-text flex-center" style={{alignContent:"center", textAlign:"center", minWidth:"60px"}}>{items.value}</td>
+                                                                                <td style={{alignContent:"center", textAlign:"center", minWidth:"100px"}}>{(items.value / this.PRCount * 100).toFixed(2)}%</td>
                                                                             </tr>
                                                                         ))}
                                                                         </>
@@ -741,39 +755,39 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                 </div>
                                                 {/* Removing the Doughnut when there are too many reviewers */}
                                                 {smallNumberOfReviewers && 
-                                                    <div className="flex-column prinfo-panel-column">
-                                                        <Card className="prinfo-panel">
-                                                            <div className="flex-row flex-grow flex-cell prinfo-chart" style={{height:"220px"}}>
+                                                    <div className="flex-column" style={{minWidth:"500px"}}>
+                                                        <Card className="flex-grow">
+                                                            <div className="flex-row flex-grow flex-cell" style={{minWidth:"500px",height:"220"}}>
                                                                 <Doughnut  data={reviewerPieChartData} height={220}></Doughnut>
                                                             </div>
                                                         </Card>
                                                     </div>
                                                 }
-                                                <div className="flex-column prinfo-panel-column">
-                                                    <Card className="prinfo-panel">
-                                                        <div className="flex-row prinfo-chart" style={{height:smallNumberOfReviewers ? 400 : 800}}>
+                                                <div className="flex-column">
+                                                    <Card>
+                                                        <div className="flex-row" style={{minWidth:smallNumberOfReviewers ? 400 : 800, height:smallNumberOfReviewers ? 400 : 800}}>
                                                             <Bar data={reviewerBarChartData} options={stackedChartOptions} height={300}></Bar>                                    
                                                         </div>
                                                     </Card>
                                                 </div>
                                             </div>
 
-                                            <div className="flex-row prinfo-panel-row">
-                                            <div className="flex-column prinfo-panel-column">
-                                                    <Card className="prinfo-panel prinfo-data-card" titleProps={{ text: "Approval by Team/Groups" }}>
+                                            <div className="flex-row">
+                                            <div className="flex-column" style={{minWidth:"350px"}}>
+                                                    <Card className="flex-grow" titleProps={{ text: "Approval by Team/Groups" }}>
                                                         <div className="flex-row" style={{ flexWrap: "wrap" }}>             
-                                                        <table className="prinfo-data-table">
+                                                        <table>                   
                                                             <thead>
                                                                 <td></td>
-                                                                <td style={{textAlign:"center"}}>Count</td>
-                                                                <td style={{textAlign:"center"}}>Percent of PRs</td>
+                                                                <td style={{alignContent:"center", textAlign:"center", minWidth:"60px"}}>Count</td>
+                                                                <td style={{alignContent:"center", textAlign:"center", minWidth:"100px"}}>Percent of PRs</td>
 
                                                             </thead>
                                                         {this.approvalGroupList.map((items, index) => (
                                                             <tr>
-                                                                <td className="body-m secondary-text">{items.name}</td>
-                                                                <td className="body-m primary-text" style={{textAlign:"center"}}>{items.value}</td>
-                                                                <td style={{textAlign:"center"}}>{(items.value / this.PRCount * 100).toFixed(2)}%</td>
+                                                                <td className="body-m secondary-text flex-center">{items.name}</td>
+                                                                <td className="body-m primary-text flex-center" style={{alignContent:"center", textAlign:"center", minWidth:"60px"}}>{items.value}</td>
+                                                                <td style={{alignContent:"center", textAlign:"center", minWidth:"100px"}}>{(items.value / this.PRCount * 100).toFixed(2)}%</td>
 
                                                             </tr>                                    
                                                         ))}
@@ -782,13 +796,13 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                     </Card>
                                                     
                                                 </div>
-                                                <div className="flex-column prinfo-panel-column">
-                                                    <Card className="prinfo-panel">
-                                                        <div className="flex-row prinfo-chart" style={{height:"200px"}}>
+                                                <Card>
+                                                    <div className="flex-row" style={{minWidth:this.myBarChartDims.width, height:"200"}}>
+                                                        <>
                                                             <Bar data={groupBarChartData} options={stackedChartOptions} height={200}></Bar>
-                                                        </div>
-                                                    </Card>
-                                                </div>
+                                                        </>
+                                                    </div>
+                                                </Card>
                                                 
                                             </div>
                                             
