@@ -692,7 +692,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                     </div>
                                                 </div>
                                                 <div className="flex-column" style={{minWidth:"350px"}}>
-                                                    <Card className="flex-grow"  titleProps={{ text: "Target Branches" }}>
+                                                    <Card className="prinfo-data-card"  titleProps={{ text: "Target Branches" }}>
                                                     <div className="flex-row" style={{ flexWrap: "wrap" }}>
                                                         <table className="prinfo-data-table">
                                                             <thead>
@@ -729,7 +729,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                             </div>
                                             <div className="flex-row">
                                                 <div className="flex-column" style={{minWidth:"350px"}}>
-                                                    <Card className="flex-grow" titleProps={{ text: "PR Code Reviewers" }}>
+                                                    <Card className="prinfo-data-card" titleProps={{ text: "PR Code Reviewers" }}>
                                                         <div className="flex-row" style={{ flexWrap: "wrap" }}>             
                                                         <table className="prinfo-data-table">
                                                             <thead>
@@ -781,7 +781,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
 
                                             <div className="flex-row">
                                             <div className="flex-column" style={{minWidth:"350px"}}>
-                                                    <Card className="flex-grow" titleProps={{ text: "Approval by Team/Groups" }}>
+                                                    <Card className="prinfo-data-card" titleProps={{ text: "Approval by Team/Groups" }}>
                                                         <div className="flex-row" style={{ flexWrap: "wrap" }}>             
                                                         <table className="prinfo-data-table">
                                                             <thead>

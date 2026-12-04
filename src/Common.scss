@@ -13,13 +13,19 @@
 
 .prinfo-data-table {
     border-collapse: collapse;
+    height: auto;
+    table-layout: fixed;
     width: 100%;
+
+    tr {
+        height: 28px;
+    }
 
     th,
     td {
-        height: auto;
-        line-height: 1.25;
-        padding: 4px 8px;
+        height: 28px;
+        line-height: 20px;
+        padding: 2px 8px;
         vertical-align: middle;
     }
 
@@ -31,6 +37,12 @@
     tbody tr:not(:last-child) td {
         border-bottom: 1px solid rgba(127, 127, 127, 0.2);
     }
+}
+
+.prinfo-data-card {
+    align-self: flex-start;
+    flex-grow: 0;
+    height: auto;
 }
 
 .prinfo-equal-width-panel {
