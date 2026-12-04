@@ -24,7 +24,7 @@ import { IListBoxItem } from "azure-devops-ui/ListBox";
 import { Observer } from "azure-devops-ui/Observer";
 import { DropdownSelection } from "azure-devops-ui/Utilities/DropdownSelection";
 import { tooltipString } from "azure-devops-ui/Utilities/Date";
-import { matchesSourceBranch } from "./branchFilter";
+import { matchesBranch } from "./branchFilter";
 
 
 interface IRepositoryServiceHubContentState {
@@ -35,6 +35,7 @@ interface IRepositoryServiceHubContentState {
     foundCompletedPRs: boolean;
     doneLoading:boolean;
     sourceBranchFilter:string;
+    targetBranchFilter:string;
 }
 
 
@@ -84,7 +85,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         super(props);
         this.tableArrayData=this.getTableItemProvider([]);
         this.itemProvider = new ObservableArray<ITableItem | ObservableValue<ITableItem | undefined>>(this.getTableItemProvider([]).value);
-        this.state = { repository: null,   exception: "", isToastFadingOut:false, isToastVisible:false, foundCompletedPRs:true, doneLoading:false, sourceBranchFilter:""};
+        this.state = { repository: null,   exception: "", isToastFadingOut:false, isToastVisible:false, foundCompletedPRs:true, doneLoading:false, sourceBranchFilter:"", targetBranchFilter:""};
         this.durationDisplayObject = {days:0, hours:0, minutes:0, seconds:0, milliseconds:0};
         
         this.myBarChartDims = {height:250, width:500};
@@ -196,6 +197,10 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         this.setState({sourceBranchFilter:event.currentTarget.value}, () => this.updatePullRequestData());
     };
 
+    private onTargetBranchFilterChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        this.setState({targetBranchFilter:event.currentTarget.value}, () => this.updatePullRequestData());
+    };
+
     private GetTableDataFunctions(prList:GitPullRequest[]):ArrayItemProvider<ITableItem>
     {
         if(prList)
@@ -227,7 +232,9 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
 
     private updatePullRequestData()
     {
-        let prList = this.pullRequests.filter(pr => matchesSourceBranch(pr.sourceRefName, this.state.sourceBranchFilter));
+        let prList = this.pullRequests.filter(pr =>
+            matchesBranch(pr.sourceRefName, this.state.sourceBranchFilter) &&
+            matchesBranch(pr.targetRefName, this.state.targetBranchFilter));
         this.itemProvider = new ObservableArray<ITableItem | ObservableValue<ITableItem | undefined>>([]);
         this.GetTableDataFunctions(prList);
         this.mondayBeforeEarliestPR = statKeepers.getMondayBeforeEarliestPR(prList);
@@ -599,6 +606,13 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                     Source branch (use * as a wildcard):{" "}
                                                     <input type="text" value={this.state.sourceBranchFilter}
                                                         onChange={this.onSourceBranchFilterChange} placeholder="feature/*" />
+                                                </label>
+                                            </span>
+                                            <span className="flex-cell">
+                                                <label>
+                                                    Target branch (use * as a wildcard):{" "}
+                                                    <input type="text" value={this.state.targetBranchFilter}
+                                                        onChange={this.onTargetBranchFilterChange} placeholder="main" />
                                                 </label>
                                             </span>
                                         </div>

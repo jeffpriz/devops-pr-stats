@@ -1,4 +1,4 @@
-export function matchesSourceBranch(sourceRefName:string, filter:string):boolean
+export function matchesBranch(refName:string, filter:string):boolean
 {
     if(!filter)
     {
@@ -6,7 +6,7 @@ export function matchesSourceBranch(sourceRefName:string, filter:string):boolean
     }
 
     const prefix = "refs/heads/";
-    const branch = sourceRefName.indexOf(prefix) === 0 ? sourceRefName.substring(prefix.length) : sourceRefName;
+    const branch = refName.indexOf(prefix) === 0 ? refName.substring(prefix.length) : refName;
     const parts = filter.split("*");
     if(parts.length === 1)
     {
