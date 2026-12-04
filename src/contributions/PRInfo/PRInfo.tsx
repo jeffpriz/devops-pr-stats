@@ -694,19 +694,23 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                 <div className="flex-column" style={{minWidth:"350px"}}>
                                                     <Card className="flex-grow"  titleProps={{ text: "Target Branches" }}>
                                                     <div className="flex-row" style={{ flexWrap: "wrap" }}>
-                                                        <table>
+                                                        <table className="prinfo-data-table">
                                                             <thead>
-                                                                <td></td>
-                                                                <td style={{alignContent:"center", textAlign:"center", minWidth:"85px"}}>Count</td>
-                                                                <td style={{alignContent:"center", textAlign:"center", minWidth:"85px"}}>Percent</td>
+                                                                <tr>
+                                                                    <th></th>
+                                                                    <th style={{textAlign:"center", minWidth:"85px"}}>Count</th>
+                                                                    <th style={{textAlign:"center", minWidth:"85px"}}>Percent</th>
+                                                                </tr>
                                                             </thead>
-                                                        {this.targetBranches.map((items, index) => (
-                                                            <tr>
-                                                                <td className="body-m secondary-text">{items.name}</td>
-                                                                <td className="body-m primary-text flex-center" style={{alignContent:"center", textAlign:"center", minWidth:"85px"}}>{items.value}</td>
-                                                                <td className="body-m primary-text flex-center" style={{alignContent:"center", textAlign:"center", minWidth:"85px"}}>{(items.value / this.PRCount * 100).toFixed(2)}%</td>
-                                                            </tr>
-                                                        ))}
+                                                            <tbody>
+                                                            {this.targetBranches.map((items, index) => (
+                                                                <tr>
+                                                                    <td className="body-m secondary-text">{items.name}</td>
+                                                                    <td className="body-m primary-text" style={{textAlign:"center", minWidth:"85px"}}>{items.value}</td>
+                                                                    <td className="body-m primary-text" style={{textAlign:"center", minWidth:"85px"}}>{(items.value / this.PRCount * 100).toFixed(2)}%</td>
+                                                                </tr>
+                                                            ))}
+                                                            </tbody>
                                                         </table>
                                                         </div>
                                                     </Card>
@@ -727,28 +731,31 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                 <div className="flex-column" style={{minWidth:"350px"}}>
                                                     <Card className="flex-grow" titleProps={{ text: "PR Code Reviewers" }}>
                                                         <div className="flex-row" style={{ flexWrap: "wrap" }}>             
-                                                        <table>                   
+                                                        <table className="prinfo-data-table">
                                                             <thead>
-                                                                <td></td>
-                                                                <td style={{alignContent:"center", textAlign:"center", minWidth:"60px"}}>Count</td>
-                                                                <td style={{alignContent:"center", textAlign:"center", minWidth:"100px"}}>Percent of PRs</td>
-
+                                                                <tr>
+                                                                    <th></th>
+                                                                    <th style={{textAlign:"center", minWidth:"60px"}}>Count</th>
+                                                                    <th style={{textAlign:"center", minWidth:"100px"}}>Percent of PRs</th>
+                                                                </tr>
                                                             </thead>
+                                                            <tbody>
                                                             <Observer selectedItem={this.approverList}>
                                                                 {(props: { selectedItem: statKeepers.IReviewWithVote[] }) => {
                                                                     return ( 
                                                                         <>
                                                                             {props.selectedItem.map((items, index) => (
                                                                             <tr>
-                                                                                <td className="body-m secondary-text flex-center">{items.name}</td>
-                                                                                <td className="body-m primary-text flex-center" style={{alignContent:"center", textAlign:"center", minWidth:"60px"}}>{items.value}</td>
-                                                                                <td style={{alignContent:"center", textAlign:"center", minWidth:"100px"}}>{(items.value / this.PRCount * 100).toFixed(2)}%</td>
+                                                                                <td className="body-m secondary-text">{items.name}</td>
+                                                                                <td className="body-m primary-text" style={{textAlign:"center", minWidth:"60px"}}>{items.value}</td>
+                                                                                <td style={{textAlign:"center", minWidth:"100px"}}>{(items.value / this.PRCount * 100).toFixed(2)}%</td>
                                                                             </tr>
                                                                         ))}
                                                                         </>
                                                                     )}
                                                                 }
                                                             </Observer>
+                                                            </tbody>
                                                         </table>
                                                         </div>                                
                                                     </Card>
@@ -776,21 +783,23 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                             <div className="flex-column" style={{minWidth:"350px"}}>
                                                     <Card className="flex-grow" titleProps={{ text: "Approval by Team/Groups" }}>
                                                         <div className="flex-row" style={{ flexWrap: "wrap" }}>             
-                                                        <table>                   
+                                                        <table className="prinfo-data-table">
                                                             <thead>
-                                                                <td></td>
-                                                                <td style={{alignContent:"center", textAlign:"center", minWidth:"60px"}}>Count</td>
-                                                                <td style={{alignContent:"center", textAlign:"center", minWidth:"100px"}}>Percent of PRs</td>
-
+                                                                <tr>
+                                                                    <th></th>
+                                                                    <th style={{textAlign:"center", minWidth:"60px"}}>Count</th>
+                                                                    <th style={{textAlign:"center", minWidth:"100px"}}>Percent of PRs</th>
+                                                                </tr>
                                                             </thead>
-                                                        {this.approvalGroupList.map((items, index) => (
-                                                            <tr>
-                                                                <td className="body-m secondary-text flex-center">{items.name}</td>
-                                                                <td className="body-m primary-text flex-center" style={{alignContent:"center", textAlign:"center", minWidth:"60px"}}>{items.value}</td>
-                                                                <td style={{alignContent:"center", textAlign:"center", minWidth:"100px"}}>{(items.value / this.PRCount * 100).toFixed(2)}%</td>
-
-                                                            </tr>                                    
-                                                        ))}
+                                                            <tbody>
+                                                            {this.approvalGroupList.map((items, index) => (
+                                                                <tr>
+                                                                    <td className="body-m secondary-text">{items.name}</td>
+                                                                    <td className="body-m primary-text" style={{textAlign:"center", minWidth:"60px"}}>{items.value}</td>
+                                                                    <td style={{textAlign:"center", minWidth:"100px"}}>{(items.value / this.PRCount * 100).toFixed(2)}%</td>
+                                                                </tr>
+                                                            ))}
+                                                            </tbody>
                                                         </table>
                                                         </div>                                
                                                     </Card>
