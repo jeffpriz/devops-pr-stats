@@ -1,7 +1,7 @@
 {
     "compilerOptions": {
-        "charset": "utf8",
         "experimentalDecorators": true,
+        "skipLibCheck": true,
         "module": "amd",
         "moduleResolution": "node",
         "noImplicitAny": true,

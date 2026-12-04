@@ -1,13 +1,13 @@
 import * as React from "react";
 import * as SDK from "azure-devops-extension-sdk";
 import * as API from "azure-devops-extension-api";
-import { GitServiceIds, IVersionControlRepositoryService } from "azure-devops-extension-api/Git/GitServices";
+import { GitServiceIds, IVersionControlRepositoryService } from "azure-devops-extension-api/Git";
 import { Header, TitleSize } from "azure-devops-ui/Header";
 import { Page } from "azure-devops-ui/Page";
 import { GitRestClient, GitPullRequest, PullRequestStatus, GitPullRequestSearchCriteria, GitBranchStats } from "azure-devops-extension-api/Git";
 import { CommonServiceIds, getClient } from "azure-devops-extension-api";
 import { showRootComponent } from "../../Common";
-import { GitRepository, IdentityRefWithVote } from "azure-devops-extension-api/Git/Git";
+import { GitRepository, IdentityRefWithVote } from "azure-devops-extension-api/Git";
 import {  fixedColumns,  ITableItem } from "./TableData";
 import { getPieChartInfo, getStackedBarChartInfo, stackedChartOptions,BarChartSize, getDurationBarChartInfo,getPullRequestsCompletedChartInfo } from "./ChartingInfo";
 import { ArrayItemProvider } from "azure-devops-ui/Utilities/Provider";
@@ -24,6 +24,7 @@ import { IListBoxItem } from "azure-devops-ui/ListBox";
 import { Observer } from "azure-devops-ui/Observer";
 import { DropdownSelection } from "azure-devops-ui/Utilities/DropdownSelection";
 import { tooltipString } from "azure-devops-ui/Utilities/Date";
+import { matchesBranch } from "./branchFilter";
 
 
 interface IRepositoryServiceHubContentState {
@@ -33,6 +34,8 @@ interface IRepositoryServiceHubContentState {
     isToastFadingOut: boolean;
     foundCompletedPRs: boolean;
     doneLoading:boolean;
+    sourceBranchFilter:string;
+    targetBranchFilter:string;
 }
 
 
@@ -64,6 +67,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
     private completedDate:ObservableValue<Date>;
     private displayText:ObservableValue<string>;
     private rawPRCount:number= 0;
+    private pullRequests:GitPullRequest[] = [];
     private dateSelection:DropdownSelection;
     private mondayBeforeEarliestPR:Date = new Date();
     private durationSlices:statKeepers.IDurationSlice[] = [];
@@ -81,7 +85,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         super(props);
         this.tableArrayData=this.getTableItemProvider([]);
         this.itemProvider = new ObservableArray<ITableItem | ObservableValue<ITableItem | undefined>>(this.getTableItemProvider([]).value);
-        this.state = { repository: null,   exception: "", isToastFadingOut:false, isToastVisible:false, foundCompletedPRs:true, doneLoading:false};        
+        this.state = { repository: null,   exception: "", isToastFadingOut:false, isToastVisible:false, foundCompletedPRs:true, doneLoading:false, sourceBranchFilter:"", targetBranchFilter:""};
         this.durationDisplayObject = {days:0, hours:0, minutes:0, seconds:0, milliseconds:0};
         
         this.myBarChartDims = {height:250, width:500};
@@ -158,7 +162,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         }
         catch(ex)
         {
-            exception = " Error Retrieving Pull Requests -- " + ex.toString();
+            exception = " Error Retrieving Pull Requests -- " + String(ex);
             this.toastError(exception);
             
         }
@@ -169,7 +173,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
     {
         if(repositoryID)
         {            
-            let searchCriteria: GitPullRequestSearchCriteria = {status:PullRequestStatus.Completed, includeLinks:true, creatorId:"", reviewerId: "", repositoryId: repositoryID, sourceRefName: "",targetRefName:"", sourceRepositoryId: repositoryID};
+            let searchCriteria = {status:PullRequestStatus.Completed, includeLinks:true, creatorId:"", reviewerId: "", repositoryId: repositoryID, sourceRefName: "",targetRefName:"", sourceRepositoryId: repositoryID} as GitPullRequestSearchCriteria;
             let prList: GitPullRequest[] = await API.getClient(GitRestClient).getPullRequests(repositoryID, searchCriteria);
 
         }
@@ -187,6 +191,14 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         }
         this.approverList.value = [];
         this.handleDateChange();
+    };
+
+    private onSourceBranchFilterChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        this.setState({sourceBranchFilter:event.currentTarget.value}, () => this.updatePullRequestData());
+    };
+
+    private onTargetBranchFilterChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        this.setState({targetBranchFilter:event.currentTarget.value}, () => this.updatePullRequestData());
     };
 
     private GetTableDataFunctions(prList:GitPullRequest[]):ArrayItemProvider<ITableItem>
@@ -208,15 +220,9 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
     {
         if(this.state.repository)
         {
-            let prList:GitPullRequest[] = await this.retrievePullRequestRowsFromADO(this.state.repository.id);
-            prList = prList.sort(statKeepers.ComparePRClosedDate);
-            let prTableList = await this.getPullRequestRows(prList);
-            this.rawPRCount =  prList.length;
-            this.GetTableDataFunctions(prList);
-            this.AssembleData();
-            //this.mondayBeforeEarliestPR = statKeepers.getMondayBeforeEarliestPR(prList);
-            this.mondayBeforeEarliestPR = statKeepers.getMondayBeforeEarliestPR(prList);
-            this.durationSlices = statKeepers.getPRDurationSlices(prList);
+            this.pullRequests = (await this.retrievePullRequestRowsFromADO(this.state.repository.id)).sort(statKeepers.ComparePRClosedDate);
+            this.rawPRCount = this.pullRequests.length;
+            this.updatePullRequestData();
         }
         else
         {
@@ -224,13 +230,24 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         }
     }
 
+    private updatePullRequestData()
+    {
+        let prList = this.pullRequests.filter(pr =>
+            matchesBranch(pr.sourceRefName, this.state.sourceBranchFilter) &&
+            matchesBranch(pr.targetRefName, this.state.targetBranchFilter));
+        this.itemProvider = new ObservableArray<ITableItem | ObservableValue<ITableItem | undefined>>([]);
+        this.GetTableDataFunctions(prList);
+        this.mondayBeforeEarliestPR = statKeepers.getMondayBeforeEarliestPR(prList);
+        this.durationSlices = statKeepers.getPRDurationSlices(prList);
+        this.AssembleData();
+    }
+
     private async handleDateChange()
     {
-        
         this.setState({doneLoading:false});
         if(this.state.repository)
-        {            
-            this.LoadData();
+        {
+            await this.LoadData();
         }
         this.setState({doneLoading:true});
     }
@@ -308,7 +325,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
     ///
     public async retrievePullRequestRowsFromADO(repositoryId:string): Promise<GitPullRequest[]>
     {
-        let searchCriteria: GitPullRequestSearchCriteria = {status:PullRequestStatus.Completed, includeLinks:false, creatorId: "", reviewerId: "", repositoryId: "", sourceRefName: "",targetRefName:"", sourceRepositoryId: ""};
+        let searchCriteria = {status:PullRequestStatus.Completed, includeLinks:false, creatorId: "", reviewerId: "", repositoryId: "", sourceRefName: "",targetRefName:"", sourceRepositoryId: ""} as GitPullRequestSearchCriteria;
         const client = getClient(GitRestClient);
         let prList = client.getPullRequests(repositoryId, searchCriteria,undefined,undefined,undefined,500);
 
@@ -365,7 +382,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         }
         catch(ex)
         {
-            let exception = " Error Retrieving Pull Requests -- " + ex.toString();
+            let exception = " Error Retrieving Pull Requests -- " + String(ex);
             this.toastError("Getting Rows: " + exception);
         }
 
@@ -585,7 +602,18 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                 />  
                                             </span>
                                             <span className="flex-cell">
-
+                                                <label>
+                                                    Source branch (use * as a wildcard):{" "}
+                                                    <input type="text" value={this.state.sourceBranchFilter}
+                                                        onChange={this.onSourceBranchFilterChange} placeholder="feature/*" />
+                                                </label>
+                                            </span>
+                                            <span className="flex-cell">
+                                                <label>
+                                                    Target branch (use * as a wildcard):{" "}
+                                                    <input type="text" value={this.state.targetBranchFilter}
+                                                        onChange={this.onTargetBranchFilterChange} placeholder="main" />
+                                                </label>
                                             </span>
                                         </div>
                                     </div>
