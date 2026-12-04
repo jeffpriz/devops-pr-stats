@@ -4,7 +4,7 @@ import * as API from "azure-devops-extension-api";
 import { GitServiceIds, IVersionControlRepositoryService } from "azure-devops-extension-api/Git";
 import { Header, TitleSize } from "azure-devops-ui/Header";
 import { Page } from "azure-devops-ui/Page";
-import { GitRestClient, GitPullRequest, PullRequestStatus, GitPullRequestSearchCriteria, GitBranchStats } from "azure-devops-extension-api/Git";
+import { GitRestClient, GitPullRequest, PullRequestStatus, GitPullRequestSearchCriteria, GitBranchStats, PullRequestTimeRangeType } from "azure-devops-extension-api/Git";
 import { CommonServiceIds, getClient } from "azure-devops-extension-api";
 import { showRootComponent } from "../../Common";
 import { GitRepository, IdentityRefWithVote } from "azure-devops-extension-api/Git";
@@ -68,7 +68,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
     private completedDate:ObservableValue<Date>;
     private displayText:ObservableValue<string>;
     private rawPRCount:number= 0;
-    private selectedPRLimit:number | undefined;
+    private selectedPRLimit:number | undefined = undefined;
     private pullRequests:GitPullRequest[] = [];
     private dateSelection:DropdownSelection;
     private mondayBeforeEarliestPR:Date = new Date();
@@ -335,6 +335,11 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
     public async retrievePullRequestRowsFromADO(repositoryId:string): Promise<GitPullRequest[]>
     {
         let searchCriteria = {status:PullRequestStatus.Completed, includeLinks:false, creatorId: "", reviewerId: "", repositoryId: "", sourceRefName: "",targetRefName:"", sourceRepositoryId: ""} as GitPullRequestSearchCriteria;
+        if(!this.selectedPRLimit)
+        {
+            searchCriteria.minTime = this.completedDate.value;
+            searchCriteria.queryTimeRangeType = PullRequestTimeRangeType.Closed;
+        }
         const client = getClient(GitRestClient);
         let prList:GitPullRequest[] = [];
         let skip = 0;
