@@ -16,6 +16,10 @@ steps:
     npm run package-extension
   displayName: 'package'
 
+- script: |
+    npm run package-extension-test
+  displayName: 'package test version'
+  
 - task: CopyFiles@2
   inputs:
     Contents: '**/*.vsix'
