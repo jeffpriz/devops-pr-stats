@@ -25,6 +25,7 @@ import { Observer } from "azure-devops-ui/Observer";
 import { DropdownSelection } from "azure-devops-ui/Utilities/DropdownSelection";
 import { tooltipString } from "azure-devops-ui/Utilities/Date";
 import { matchesBranch } from "./branchFilter";
+import { applyThemeToCharts } from "./ChartingInfo";
 
 
 interface IRepositoryServiceHubContentState {
@@ -132,6 +133,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
 
     public async componentDidMount() {
         await SDK.init();
+        applyThemeToCharts();
         try{
             const repoSvc = await SDK.getService<IVersionControlRepositoryService>(GitServiceIds.VersionControlRepositoryService);
             const wiSvc = await SDK.getService(CommonServiceIds.LocationService)

@@ -1,4 +1,41 @@
 import * as statKeepers from "./statKeepers";
+import { Chart } from "chart.js";
+
+function parseColorVar(name:string):number[] | undefined
+{
+    const raw = getComputedStyle(document.documentElement).getPropertyValue(name);
+    const parts = (raw.match(/[\d.]+/g) || []).map(Number);
+    return parts.length >= 3 ? parts : undefined;
+}
+
+export function isDarkTheme():boolean
+{
+    const bg = parseColorVar("--background-color") || parseColorVar("--palette-neutral-0");
+    if(bg)
+    {
+        return (0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2]) < 128;
+    }
+    return false;
+}
+
+export function applyThemeToCharts():void
+{
+    const dark = isDarkTheme();
+    const defaults:any = Chart.defaults.global;
+    const text = parseColorVar("--text-primary-color");
+    const textColor = dark ? "#f0f0f0" : (text ? `rgb(${text[0]},${text[1]},${text[2]})` : "#666666");
+    defaults.defaultFontColor = textColor;
+    defaults.defaultColor = dark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.1)";
+    if(Chart.defaults.scale && Chart.defaults.scale.gridLines)
+    {
+        Chart.defaults.scale.gridLines.color = dark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.1)";
+        Chart.defaults.scale.gridLines.zeroLineColor = dark ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.25)";
+    }
+    if(dark)
+    {
+        document.body.style.color = textColor;
+    }
+}
 
 export interface IChartDataset
 {
