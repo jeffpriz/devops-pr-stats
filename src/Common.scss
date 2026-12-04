@@ -48,5 +48,19 @@
 .prinfo-equal-width-panel {
     box-sizing: border-box;
     min-width: 500px;
+    overflow-x: hidden;
     width: 500px;
+
+    > div,
+    .flex-cell,
+    table {
+        box-sizing: border-box;
+        max-width: 100%;
+        min-width: 0;
+        width: 100%;
+    }
+
+    canvas {
+        max-width: 100% !important;
+    }
 }
