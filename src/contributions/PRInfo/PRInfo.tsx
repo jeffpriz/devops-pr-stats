@@ -623,10 +623,10 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                         <br></br>
                                     </div>
                                             <div className="flex-row">
-                                                    <div className="flex-column" style={{minWidth:"540px"}}>
+                                                    <div className="flex-column" style={{minWidth:"500px"}}>
                                                         <div className="flex-row">
-                                                        <Card titleProps={{text: this.displayText.value}} >          
-                                                        <div className="flex-cell" style={{ flexWrap: "wrap", minWidth:"500px"}}>
+                                                        <Card className="prinfo-equal-width-panel" titleProps={{text: this.displayText.value}} >
+                                                        <div className="flex-cell" style={{ flexWrap: "wrap", minWidth:"465px"}}>
                                                                 <div className="flex-column" style={{ minWidth: "465px" }} key={1}>
                                                                     <div className="body-m secondary-text flex-center" style={{ minWidth: "465px", textAlign:"center" }}>Count</div>
                                                                     <div className="title-m flex-center" style={{ minWidth: "465px", textAlign:"center" }}>{this.PRCount}</div>
@@ -636,7 +636,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                         </div>
                                                         <div className="flex-row"> 
                                                         <div className="flex-cell flex-grow" style={{minWidth:"500px"}}>
-                                                        <Card titleProps={{ text:"Closed Pull Requests"}}>
+                                                        <Card className="prinfo-equal-width-panel" titleProps={{ text:"Closed Pull Requests"}}>
                                                             <div className="flex-cell" style={{minWidth:"465px"}}>
                                                                 <table>
                                                                     <tr><td>
@@ -651,9 +651,9 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                         </div>
                                                     </div>
                                                     </div>
-                                                    <div className="flex-column" style={{minWidth:"540px"}}>
+                                                    <div className="flex-column" style={{minWidth:"500px"}}>
                                                     <div className="flex-row">
-                                                    <Card titleProps={{text: "Average Time Pull Requests are Open"}}>
+                                                    <Card className="prinfo-equal-width-panel" titleProps={{text: "Average Time Pull Requests are Open"}}>
                                                         <div className="flex-cell" style={{ flexWrap: "wrap", textAlign:"center", minWidth:"465px"}}>
                                                                 <div className="flex-column" style={{ minWidth: "70px" }} key={1}>
                                                                     <div className="body-m secondary-text">Days</div>
@@ -676,7 +676,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                     </div>
                                                     <div className="flex-row">
                                                         <div className="flex-cell" style={{minWidth:"500px"}}>
-                                                        <Card titleProps={{ text:"Open Time Trends (2 week interval)"}}>
+                                                        <Card className="prinfo-equal-width-panel" titleProps={{ text:"Open Time Trends (2 week interval)"}}>
                                                             <div className="flex-cell" style={{minWidth:"465px"}}>
                                                             <table>
                                                                     <tr><td>
