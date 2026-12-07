@@ -190,6 +190,30 @@ export function getDurationBarChartInfo(data:statKeepers.IDurationSlice[]):IBarC
 
 }
 
+export function getSizeTrendChartInfo(data:statKeepers.IDurationSlice[], metric:"files"|"lines"):IBarChartData
+{
+  var d:IBarChartData = {labels:[], datasets:[]};
+  var noun:string = metric == "files" ? "Files" : "Lines";
+  var sliceDataset:IBarChartDataset= {type:"bar", label:"Avg. " + noun + " Changed For Dates", backgroundColor:ApproveChartColor, data:[], fill:true};
+  var runningAverageDataset:ILineChartDataset={type:"line", label:"Running Average " + noun + " Changed", backgroundColor:RunningAverageChartColor, borderColor:RunningAverageChartColor, data:[], fill:false};
+
+  if(data.length > 26)
+  {
+    data = data.slice(data.length-26, data.length);
+  }
+  data.forEach((thisSlice)=>{
+      d.labels.push(thisSlice.startDate.toLocaleDateString());
+      let sliceTotal:number = metric == "files" ? thisSlice.files : thisSlice.lines;
+      let runningTotal:number = metric == "files" ? thisSlice.runningFiles : thisSlice.runningLines;
+      sliceDataset.data.push(thisSlice.sizedPRCount > 0 ? Number.parseFloat((sliceTotal / thisSlice.sizedPRCount).toFixed(2)) : 0);
+      runningAverageDataset.data.push(thisSlice.runningSizedPRCount > 0 ? Number.parseFloat((runningTotal / thisSlice.runningSizedPRCount).toFixed(2)) : 0);
+  });
+
+  d.datasets.push(runningAverageDataset);
+  d.datasets.push(sliceDataset);
+  return d;
+}
+
 export function getPullRequestsCompletedChartInfo(data:statKeepers.IDurationSlice[]):IBarChartData
 {
   var d:IBarChartData = {labels:[], datasets:[]};

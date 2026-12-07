@@ -4,12 +4,12 @@ import * as API from "azure-devops-extension-api";
 import { GitServiceIds, IVersionControlRepositoryService } from "azure-devops-extension-api/Git";
 import { Header, TitleSize } from "azure-devops-ui/Header";
 import { Page } from "azure-devops-ui/Page";
-import { GitRestClient, GitPullRequest, PullRequestStatus, GitPullRequestSearchCriteria, GitBranchStats } from "azure-devops-extension-api/Git";
+import { GitRestClient, FileDiff, GitPullRequest, PullRequestStatus, GitPullRequestSearchCriteria, GitBranchStats } from "azure-devops-extension-api/Git";
 import { CommonServiceIds, getClient } from "azure-devops-extension-api";
 import { showRootComponent } from "../../Common";
 import { GitRepository, IdentityRefWithVote } from "azure-devops-extension-api/Git";
 import {  fixedColumns,  ITableItem } from "./TableData";
-import { getPieChartInfo, getStackedBarChartInfo, stackedChartOptions,BarChartSize, getDurationBarChartInfo,getPullRequestsCompletedChartInfo } from "./ChartingInfo";
+import { getPieChartInfo, getStackedBarChartInfo, stackedChartOptions,BarChartSize, getDurationBarChartInfo,getPullRequestsCompletedChartInfo, getSizeTrendChartInfo } from "./ChartingInfo";
 import { ArrayItemProvider } from "azure-devops-ui/Utilities/Provider";
 import { Card } from "azure-devops-ui/Card";
 import { Table } from "azure-devops-ui/Table";
@@ -73,6 +73,15 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
     private dateSelection:DropdownSelection;
     private mondayBeforeEarliestPR:Date = new Date();
     private durationSlices:statKeepers.IDurationSlice[] = [];
+    private readonly sizeRequestConcurrency:number = 5;
+    private readonly diffBatchSize:number = 100;
+    private prSizeRequests:Map<number, Promise<statKeepers.IPRSize | undefined>> = new Map<number, Promise<statKeepers.IPRSize | undefined>>();
+    private prSizes:Map<number, statKeepers.IPRSize> = new Map<number, statKeepers.IPRSize>();
+    private sizeLoadToken:number = 0;
+    private sizeLoading:boolean = false;
+    private sizedPRCount:number = 0;
+    private averageFiles:number = 0;
+    private averageLines:number = 0;
     private dateSelectionChoices = [
         { text: "Last 7 Days", id: "7" },
         { text: "Last 14 Days", id: "14" },
@@ -248,8 +257,125 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         this.itemProvider = new ObservableArray<ITableItem | ObservableValue<ITableItem | undefined>>([]);
         this.GetTableDataFunctions(prList);
         this.mondayBeforeEarliestPR = statKeepers.getMondayBeforeEarliestPR(prList);
-        this.durationSlices = statKeepers.getPRDurationSlices(prList);
+        this.durationSlices = statKeepers.getPRDurationSlices(prList, this.prSizes);
         this.AssembleData();
+        this.updateSizeAverages(prList);
+        this.loadPRSizes(prList);
+    }
+
+    private updateSizeAverages(prList:GitPullRequest[])
+    {
+        let files = 0;
+        let lines = 0;
+        let count = 0;
+        prList.forEach(pr => {
+            let size = pr.closedDate >= this.completedDate.value ? this.prSizes.get(pr.pullRequestId) : undefined;
+            if(size)
+            {
+                files += size.files;
+                lines += size.lines;
+                count++;
+            }
+        });
+        this.sizedPRCount = count;
+        this.averageFiles = count > 0 ? files / count : 0;
+        this.averageLines = count > 0 ? lines / count : 0;
+    }
+
+    //Azure DevOps has no single API for PR size, so for each PR we read the changed files of its last iteration and diff them
+    private async retrievePRSize(pr:GitPullRequest):Promise<statKeepers.IPRSize | undefined>
+    {
+        try
+        {
+            const repositoryId = this.state.repository!.id;
+            const client = getClient(GitRestClient);
+            const iterations = await client.getPullRequestIterations(repositoryId, pr.pullRequestId);
+            if(!iterations || iterations.length === 0)
+            {
+                return undefined;
+            }
+            const lastIteration = iterations[iterations.length - 1];
+            let fileChanges:{path:string, originalPath:string}[] = [];
+            let skip = 0;
+            do
+            {
+                const changes = await client.getPullRequestIterationChanges(repositoryId, pr.pullRequestId, lastIteration.id, undefined, 1000, skip, 0);
+                (changes.changeEntries || []).forEach(c => {
+                    if(c.item && !c.item.isFolder)
+                    {
+                        fileChanges.push({path:c.item.path, originalPath:c.originalPath || c.item.path});
+                    }
+                });
+                skip = changes.nextSkip;
+            }
+            while(skip > 0);
+
+            let diffs:FileDiff[] = [];
+            for(let i = 0; i < fileChanges.length; i += this.diffBatchSize)
+            {
+                const batch = await client.getFileDiffs({
+                    baseVersionCommit: lastIteration.commonRefCommit.commitId,
+                    targetVersionCommit: lastIteration.sourceRefCommit.commitId,
+                    fileDiffParams: fileChanges.slice(i, i + this.diffBatchSize)
+                }, "", repositoryId);
+                diffs = diffs.concat(batch);
+            }
+            return statKeepers.getPRSizeFromChanges(fileChanges.length, diffs);
+        }
+        catch(ex)
+        {
+            console.warn("Unable to determine size of pull request " + pr.pullRequestId + ": " + ex);
+            return undefined;
+        }
+    }
+
+    private async loadPRSizes(prList:GitPullRequest[])
+    {
+        if(!this.state.repository)
+        {
+            return;
+        }
+        const token = ++this.sizeLoadToken;
+        const pending = prList.filter(pr => pr.closedDate >= this.completedDate.value && !this.prSizeRequests.has(pr.pullRequestId));
+        const hasUnsized = prList.some(pr => pr.closedDate >= this.completedDate.value && !this.prSizes.has(pr.pullRequestId));
+        if(!hasUnsized)
+        {
+            this.sizeLoading = false;
+            return;
+        }
+        this.sizeLoading = true;
+        this.forceUpdate();
+
+        let next = 0;
+        const worker = async () => {
+            while(next < pending.length)
+            {
+                const pr = pending[next++];
+                const request = this.retrievePRSize(pr);
+                this.prSizeRequests.set(pr.pullRequestId, request);
+                const size = await request;
+                if(size)
+                {
+                    this.prSizes.set(pr.pullRequestId, size);
+                }
+            }
+        };
+        const workers:Promise<void>[] = [];
+        for(let i = 0; i < this.sizeRequestConcurrency; i++)
+        {
+            workers.push(worker());
+        }
+        await Promise.all(workers);
+        //requests started by an earlier (superseded) load may still be running, wait for them too
+        await Promise.all(prList.map(pr => this.prSizeRequests.get(pr.pullRequestId)));
+
+        if(token === this.sizeLoadToken)
+        {
+            this.sizeLoading = false;
+            this.durationSlices = statKeepers.getPRDurationSlices(prList, this.prSizes);
+            this.updateSizeAverages(prList);
+            this.forceUpdate();
+        }
     }
 
     private async handleDateChange()
@@ -595,6 +721,8 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         let smallNumberOfReviewers = reviewerPieChartData.labels.length < 7
         let durationTrenChartData = getDurationBarChartInfo(this.durationSlices);
         let closedPRChartData = getPullRequestsCompletedChartInfo(this.durationSlices);
+        let filesTrendChartData = getSizeTrendChartInfo(this.durationSlices, "files");
+        let linesTrendChartData = getSizeTrendChartInfo(this.durationSlices, "lines");
         if(doneLoading)
         {
 
@@ -729,6 +857,46 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                         </div>
                                                     </div>
                                                 </div>
+                                                <div className="flex-column" style={{minWidth:"500px"}}>
+                                                    <div className="flex-row">
+                                                    <Card className="prinfo-equal-width-panel" titleProps={{text: "Average Pull Request Size"}}>
+                                                        <div className="flex-cell" style={{ flexWrap: "wrap", textAlign:"center"}}>
+                                                                <div className="flex-column" style={{ minWidth: "120px" }} key={1}>
+                                                                    <div className="body-m secondary-text">Files</div>
+                                                                    <div className="title-m primary-text flex-center">{this.averageFiles.toFixed(1)}</div>
+                                                                </div>
+                                                                <div className="flex-column" style={{ minWidth: "120px" }} key={2}>
+                                                                    <div className="body-m secondary-text">Lines Changed</div>
+                                                                    <div className="title-m primary-text flex-center">{this.averageLines.toFixed(1)}</div>
+                                                                </div>
+                                                        </div>
+                                                        <div className="flex-cell body-xs">
+                                                            {this.sizeLoading ? "Loading size for pull requests... (" + this.sizedPRCount + " of " + this.PRCount + ")" : "Based on " + this.sizedPRCount + " of " + this.PRCount + " pull requests"}
+                                                        </div>
+                                                    </Card>
+                                                    </div>
+                                                    <div className="flex-row">
+                                                        <div className="flex-cell" style={{minWidth:"500px"}}>
+                                                        <Card className="prinfo-equal-width-panel" titleProps={{ text:"Size Trends (2 week interval)"}}>
+                                                            <div className="flex-cell">
+                                                            <table>
+                                                                    <tr><td>
+                                                                    <div className="flex-cell"><Bar data={filesTrendChartData} height={100}></Bar></div>
+                                                                    </td></tr>
+                                                                    <tr><td>
+                                                                    <div className="flex-cell"><Bar data={linesTrendChartData} height={100}></Bar></div>
+                                                                    </td></tr>
+                                                                    <tr><td>
+                                                                    <div className="flex-cell body-xs">Lines changed = lines added + lines removed</div>
+                                                                    </td></tr>
+                                                            </table>
+                                                            </div>
+                                                        </Card>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="flex-row">
                                                 <div className="flex-column" style={{minWidth:"350px"}}>
                                                     <Card className="prinfo-data-card"  titleProps={{ text: "Target Branches" }}>
                                                     <div className="flex-row" style={{ flexWrap: "wrap" }}>
