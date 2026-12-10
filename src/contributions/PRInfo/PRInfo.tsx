@@ -4,7 +4,7 @@ import * as API from "azure-devops-extension-api";
 import { GitServiceIds, IVersionControlRepositoryService } from "azure-devops-extension-api/Git";
 import { Header, TitleSize } from "azure-devops-ui/Header";
 import { Page } from "azure-devops-ui/Page";
-import { GitRestClient, FileDiff, GitPullRequest, PullRequestStatus, GitPullRequestSearchCriteria, GitBranchStats } from "azure-devops-extension-api/Git";
+import { GitRestClient, GitPullRequest, PullRequestStatus, GitPullRequestSearchCriteria, GitBranchStats } from "azure-devops-extension-api/Git";
 import { CommonServiceIds, getClient } from "azure-devops-extension-api";
 import { showRootComponent } from "../../Common";
 import { GitRepository, IdentityRefWithVote } from "azure-devops-extension-api/Git";
@@ -26,6 +26,7 @@ import { DropdownSelection } from "azure-devops-ui/Utilities/DropdownSelection";
 import { tooltipString } from "azure-devops-ui/Utilities/Date";
 import { matchesBranch } from "./branchFilter";
 import { applyThemeToCharts } from "./ChartingInfo";
+import { retrievePRSize } from "./prSize";
 
 
 interface IRepositoryServiceHubContentState {
@@ -282,45 +283,13 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         this.averageLines = count > 0 ? lines / count : 0;
     }
 
-    //Azure DevOps has no single API for PR size, so for each PR we read the changed files of its last iteration and diff them
     private async retrievePRSize(pr:GitPullRequest):Promise<statKeepers.IPRSize | undefined>
     {
         try
         {
-            const repositoryId = this.state.repository!.id;
-            const client = getClient(GitRestClient);
-            const iterations = await client.getPullRequestIterations(repositoryId, pr.pullRequestId);
-            if(!iterations || iterations.length === 0)
-            {
-                return undefined;
-            }
-            const lastIteration = iterations[iterations.length - 1];
-            let fileChanges:{path:string, originalPath:string}[] = [];
-            let skip = 0;
-            do
-            {
-                const changes = await client.getPullRequestIterationChanges(repositoryId, pr.pullRequestId, lastIteration.id, undefined, 1000, skip, 0);
-                (changes.changeEntries || []).forEach(c => {
-                    if(c.item && !c.item.isFolder)
-                    {
-                        fileChanges.push({path:c.item.path, originalPath:c.originalPath || c.item.path});
-                    }
-                });
-                skip = changes.nextSkip;
-            }
-            while(skip > 0);
-
-            let diffs:FileDiff[] = [];
-            for(let i = 0; i < fileChanges.length; i += this.diffBatchSize)
-            {
-                const batch = await client.getFileDiffs({
-                    baseVersionCommit: lastIteration.commonRefCommit.commitId,
-                    targetVersionCommit: lastIteration.sourceRefCommit.commitId,
-                    fileDiffParams: fileChanges.slice(i, i + this.diffBatchSize)
-                }, "", repositoryId);
-                diffs = diffs.concat(batch);
-            }
-            return statKeepers.getPRSizeFromChanges(fileChanges.length, diffs);
+            const repository = this.state.repository!;
+            const project = repository.project || SDK.getWebContext().project;
+            return await retrievePRSize(getClient(GitRestClient), repository.id, project && project.id, pr.pullRequestId, this.diffBatchSize);
         }
         catch(ex)
         {
@@ -336,7 +305,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
             return;
         }
         const token = ++this.sizeLoadToken;
-        const pending = prList.filter(pr => pr.closedDate >= this.completedDate.value && !this.prSizeRequests.has(pr.pullRequestId));
+        const pending = prList.filter(pr => pr.closedDate >= this.completedDate.value && !this.prSizes.has(pr.pullRequestId) && !this.prSizeRequests.has(pr.pullRequestId));
         const hasUnsized = prList.some(pr => pr.closedDate >= this.completedDate.value && !this.prSizes.has(pr.pullRequestId));
         if(!hasUnsized)
         {
@@ -351,13 +320,20 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
             while(next < pending.length)
             {
                 const pr = pending[next++];
-                const request = this.retrievePRSize(pr);
-                this.prSizeRequests.set(pr.pullRequestId, request);
-                const size = await request;
-                if(size)
+                if(this.prSizes.has(pr.pullRequestId) || this.prSizeRequests.has(pr.pullRequestId))
                 {
-                    this.prSizes.set(pr.pullRequestId, size);
+                    continue;
                 }
+                const request = this.retrievePRSize(pr).then(size => {
+                    if(size)
+                    {
+                        this.prSizes.set(pr.pullRequestId, size);
+                    }
+                    this.prSizeRequests.delete(pr.pullRequestId);
+                    return size;
+                });
+                this.prSizeRequests.set(pr.pullRequestId, request);
+                await request;
             }
         };
         const workers:Promise<void>[] = [];
@@ -863,16 +839,22 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                         <div className="flex-cell" style={{ flexWrap: "wrap", textAlign:"center"}}>
                                                                 <div className="flex-column" style={{ minWidth: "120px" }} key={1}>
                                                                     <div className="body-m secondary-text">Files</div>
-                                                                    <div className="title-m primary-text flex-center">{this.averageFiles.toFixed(1)}</div>
+                                                                    <div className="title-m primary-text flex-center">{this.sizedPRCount ? this.averageFiles.toFixed(1) : "—"}</div>
                                                                 </div>
                                                                 <div className="flex-column" style={{ minWidth: "120px" }} key={2}>
                                                                     <div className="body-m secondary-text">Lines Changed</div>
-                                                                    <div className="title-m primary-text flex-center">{this.averageLines.toFixed(1)}</div>
+                                                                    <div className="title-m primary-text flex-center">{this.sizedPRCount ? this.averageLines.toFixed(1) : "—"}</div>
                                                                 </div>
                                                         </div>
                                                         <div className="flex-cell body-xs">
                                                             {this.sizeLoading ? "Loading size for pull requests... (" + this.sizedPRCount + " of " + this.PRCount + ")" : "Based on " + this.sizedPRCount + " of " + this.PRCount + " pull requests"}
                                                         </div>
+                                                        {!this.sizeLoading && this.sizedPRCount < this.PRCount &&
+                                                            <div className="body-xs">
+                                                                Size could not be retrieved for some pull requests. Check repository access and the browser console.
+                                                                {" "}<button type="button" onClick={() => this.updatePullRequestData()}>Retry</button>
+                                                            </div>
+                                                        }
                                                     </Card>
                                                     </div>
                                                     <div className="flex-row">

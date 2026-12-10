@@ -174,7 +174,7 @@ export function getMillisecondsToTime(duration:number):IPRDuration {
     let runningLines:number = 0;
     //console.log("monday before earliest PR: " + sliceDate.toLocaleString());
     //console.log("PR NDX " + ndx.toString());
-    if(ndx > 0)
+    if(ndx >= 0)
     {
         let newSlice:IDurationSlice = {startDate:sliceDate,PRCount:0, minutes:0, runningTotalCount:0, runningTotalMinutes:0, sizedPRCount:0, files:0, lines:0, runningSizedPRCount:0, runningFiles:0, runningLines:0};
         let nextSliceDate:Date =new Date(mathDate.setDate((mathDate.getDate() + 14)));
@@ -185,7 +185,7 @@ export function getMillisecondsToTime(duration:number):IPRDuration {
             let isthisPRinSlice:boolean =false;
             let thisPR:GitPullRequest = pullRequests[ndx];
             //console.log(thisPR.closedDate.toLocaleString());
-            if(thisPR.closedDate > nextSliceDate) // we have a PR that goes to a future slice, we're done with the current slice.
+            if(thisPR.closedDate >= nextSliceDate) // we have a PR that goes to a future slice, we're done with the current slice.
             {
                 //console.log("new slice push");
                 slices.push({startDate: newSlice.startDate, minutes:newSlice.minutes, PRCount:newSlice.PRCount, runningTotalCount:runningTotalCount, runningTotalMinutes:runningTotalMinutes, sizedPRCount:newSlice.sizedPRCount, files:newSlice.files, lines:newSlice.lines, runningSizedPRCount:runningSizedCount, runningFiles:runningFiles, runningLines:runningLines});                
@@ -197,7 +197,7 @@ export function getMillisecondsToTime(duration:number):IPRDuration {
                 addedSlice = true;
                 //console.log("newsliceDate : " + sliceDate.toLocaleString() + "   next sliceDate : " + nextSliceDate.toLocaleString());
             }
-            if(thisPR.closedDate > sliceDate && thisPR.closedDate < nextSliceDate)
+            if(thisPR.closedDate >= sliceDate && thisPR.closedDate < nextSliceDate)
             {
                // console.log("adding this PR to the slice --" + thisPR.pullRequestId.toString());
                 newSlice.PRCount +=1;
