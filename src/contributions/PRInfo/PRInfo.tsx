@@ -851,8 +851,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                         </div>
                                                         {!this.sizeLoading && this.sizedPRCount < this.PRCount &&
                                                             <div className="body-xs">
-                                                                Size could not be retrieved for some pull requests. Check repository access and the browser console.
-                                                                {" "}<button type="button" onClick={() => this.updatePullRequestData()}>Retry</button>
+                                                                Size could not be retrieved for some pull requests. Check the browser console for details.
                                                             </div>
                                                         }
                                                     </Card>
