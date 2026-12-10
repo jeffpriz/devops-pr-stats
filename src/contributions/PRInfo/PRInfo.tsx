@@ -288,8 +288,9 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         try
         {
             const repository = this.state.repository!;
-            const project = repository.project || SDK.getWebContext().project;
-            return await retrievePRSize(getClient(GitRestClient), repository.id, project && project.id, pr.pullRequestId, this.diffBatchSize);
+            const contextProject = SDK.getWebContext().project;
+            const projectId = (repository.project && repository.project.id) || (contextProject && contextProject.id);
+            return await retrievePRSize(getClient(GitRestClient), repository.id, projectId, pr.pullRequestId, this.diffBatchSize);
         }
         catch(ex)
         {
