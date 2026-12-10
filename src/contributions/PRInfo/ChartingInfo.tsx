@@ -190,12 +190,11 @@ export function getDurationBarChartInfo(data:statKeepers.IDurationSlice[]):IBarC
 
 }
 
-export function getSizeTrendChartInfo(data:statKeepers.IDurationSlice[], metric:"files"|"lines"):IBarChartData
+export function getSizeTrendChartInfo(data:statKeepers.IDurationSlice[])
 {
-  var d:IBarChartData = {labels:[], datasets:[]};
-  var noun:string = metric == "files" ? "Files" : "Lines";
-  var sliceDataset:IBarChartDataset= {type:"bar", label:"Avg. " + noun + " Changed For Dates", backgroundColor:ApproveChartColor, data:[], fill:true};
-  var runningAverageDataset:ILineChartDataset={type:"line", label:"Running Average " + noun + " Changed", backgroundColor:RunningAverageChartColor, borderColor:RunningAverageChartColor, data:[], fill:false};
+  var d:{labels:string[], datasets:{label:string, data:(number|null)[], borderColor:string, backgroundColor:string, fill:boolean, yAxisID:string}[]} = {labels:[], datasets:[]};
+  var filesDataset = {label:"Running Average Files Changed", data:[] as (number|null)[], borderColor:"#0078d4", backgroundColor:"#0078d4", fill:false, yAxisID:"files"};
+  var linesDataset = {label:"Running Average Lines Changed", data:[] as (number|null)[], borderColor:RunningAverageChartColor, backgroundColor:RunningAverageChartColor, fill:false, yAxisID:"lines"};
 
   if(data.length > 26)
   {
@@ -203,16 +202,23 @@ export function getSizeTrendChartInfo(data:statKeepers.IDurationSlice[], metric:
   }
   data.forEach((thisSlice)=>{
       d.labels.push(thisSlice.startDate.toLocaleDateString());
-      let sliceTotal:number = metric == "files" ? thisSlice.files : thisSlice.lines;
-      let runningTotal:number = metric == "files" ? thisSlice.runningFiles : thisSlice.runningLines;
-      sliceDataset.data.push(thisSlice.sizedPRCount > 0 ? Number.parseFloat((sliceTotal / thisSlice.sizedPRCount).toFixed(2)) : 0);
-      runningAverageDataset.data.push(thisSlice.runningSizedPRCount > 0 ? Number.parseFloat((runningTotal / thisSlice.runningSizedPRCount).toFixed(2)) : 0);
+      filesDataset.data.push(thisSlice.runningSizedPRCount > 0 ? Number.parseFloat((thisSlice.runningFiles / thisSlice.runningSizedPRCount).toFixed(2)) : null);
+      linesDataset.data.push(thisSlice.runningSizedPRCount > 0 ? Number.parseFloat((thisSlice.runningLines / thisSlice.runningSizedPRCount).toFixed(2)) : null);
   });
 
-  d.datasets.push(runningAverageDataset);
-  d.datasets.push(sliceDataset);
+  d.datasets.push(filesDataset);
+  d.datasets.push(linesDataset);
   return d;
 }
+
+export var sizeTrendChartOptions = {
+  scales: {
+    yAxes: [
+      { id:"files", position:"left", ticks:{beginAtZero:true}, scaleLabel:{display:true, labelString:"Files"} },
+      { id:"lines", position:"right", ticks:{beginAtZero:true}, scaleLabel:{display:true, labelString:"Lines"}, gridLines:{drawOnChartArea:false} }
+    ]
+  }
+};
 
 export function getPullRequestsCompletedChartInfo(data:statKeepers.IDurationSlice[]):IBarChartData
 {

@@ -9,7 +9,7 @@ import { CommonServiceIds, getClient } from "azure-devops-extension-api";
 import { showRootComponent } from "../../Common";
 import { GitRepository, IdentityRefWithVote } from "azure-devops-extension-api/Git";
 import {  fixedColumns,  ITableItem } from "./TableData";
-import { getPieChartInfo, getStackedBarChartInfo, stackedChartOptions,BarChartSize, getDurationBarChartInfo,getPullRequestsCompletedChartInfo, getSizeTrendChartInfo } from "./ChartingInfo";
+import { getPieChartInfo, getStackedBarChartInfo, stackedChartOptions,BarChartSize, getDurationBarChartInfo,getPullRequestsCompletedChartInfo, getSizeTrendChartInfo, sizeTrendChartOptions } from "./ChartingInfo";
 import { ArrayItemProvider } from "azure-devops-ui/Utilities/Provider";
 import { Card } from "azure-devops-ui/Card";
 import { Table } from "azure-devops-ui/Table";
@@ -18,7 +18,7 @@ import { Toast } from "azure-devops-ui/Toast";
 import { ZeroData, ZeroDataActionType } from "azure-devops-ui/ZeroData";
 import { Spinner, SpinnerSize } from "azure-devops-ui/Spinner";
 import * as statKeepers from "./statKeepers";
-import { Doughnut, Bar } from 'react-chartjs-2';
+import { Doughnut, Bar, Line } from 'react-chartjs-2';
 import { Dropdown } from "azure-devops-ui/Dropdown";
 import { IListBoxItem } from "azure-devops-ui/ListBox";
 import { Observer } from "azure-devops-ui/Observer";
@@ -698,8 +698,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
         let smallNumberOfReviewers = reviewerPieChartData.labels.length < 7
         let durationTrenChartData = getDurationBarChartInfo(this.durationSlices);
         let closedPRChartData = getPullRequestsCompletedChartInfo(this.durationSlices);
-        let filesTrendChartData = getSizeTrendChartInfo(this.durationSlices, "files");
-        let linesTrendChartData = getSizeTrendChartInfo(this.durationSlices, "lines");
+        let sizeTrendChartData = getSizeTrendChartInfo(this.durationSlices);
         if(doneLoading)
         {
 
@@ -864,10 +863,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                             <div className="flex-cell">
                                                             <table>
                                                                     <tr><td>
-                                                                    <div className="flex-cell"><Bar data={filesTrendChartData} height={100}></Bar></div>
-                                                                    </td></tr>
-                                                                    <tr><td>
-                                                                    <div className="flex-cell"><Bar data={linesTrendChartData} height={100}></Bar></div>
+                                                                    <div className="flex-cell"><Line data={sizeTrendChartData} options={sizeTrendChartOptions} height={200}></Line></div>
                                                                     </td></tr>
                                                                     <tr><td>
                                                                     <div className="flex-cell body-xs">Lines changed = lines added + lines removed</div>

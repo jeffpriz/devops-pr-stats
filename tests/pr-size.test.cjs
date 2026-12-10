@@ -5,6 +5,7 @@ global.self = globalThis;
 const { GitRestClient, LineDiffBlockChangeType } = require("azure-devops-extension-api/Git");
 const { retrievePRSize } = require("../node_modules/.cache/pr-size-tests/contributions/PRInfo/prSize.js");
 const { getPRDurationSlices } = require("../node_modules/.cache/pr-size-tests/contributions/PRInfo/statKeepers.js");
+const { getSizeTrendChartInfo, sizeTrendChartOptions } = require("../node_modules/.cache/pr-size-tests/contributions/PRInfo/ChartingInfo.js");
 
 test("retrieves a single-file, single-line PR using project-scoped API requests", async () => {
     const client = new GitRestClient();
@@ -68,4 +69,35 @@ test("a single completed PR appears in the size trend", () => {
     assert.equal(slices[0].sizedPRCount, 1);
     assert.equal(slices[0].files, 1);
     assert.equal(slices[0].lines, 1);
+});
+
+test("the combined size trend shows running averages on separate axes", () => {
+    const dates = [new Date(2026, 0, 1), new Date(2026, 0, 15), new Date(2026, 0, 29)];
+    const data = getSizeTrendChartInfo([
+        { startDate: dates[0], runningSizedPRCount: 0 },
+        { startDate: dates[1], runningSizedPRCount: 2, runningFiles: 3, runningLines: 24 },
+        { startDate: dates[2], runningSizedPRCount: 3, runningFiles: 5, runningLines: 30 }
+    ]);
+    assert.deepEqual(data.labels, dates.map(date => date.toLocaleDateString()));
+    assert.equal(data.datasets.length, 2);
+    assert.deepEqual(data.datasets[0].data, [null, 1.5, 1.67]);
+    assert.deepEqual(data.datasets[1].data, [null, 12, 10]);
+    assert.deepEqual(data.datasets.map(dataset => dataset.yAxisID), ["files", "lines"]);
+    assert.notEqual(data.datasets[0].borderColor, data.datasets[1].borderColor);
+    assert.deepEqual(sizeTrendChartOptions.scales.yAxes.map(axis => axis.id), ["files", "lines"]);
+});
+
+test("the size trend is empty without slices and shows at most the latest 26", () => {
+    assert.deepEqual(getSizeTrendChartInfo([]).datasets.map(dataset => dataset.data), [[], []]);
+    const slices = Array.from({ length: 28 }, (_, index) => ({
+        startDate: new Date(2026, 0, index + 1),
+        runningSizedPRCount: 1,
+        runningFiles: index,
+        runningLines: index * 10
+    }));
+    const data = getSizeTrendChartInfo(slices);
+    assert.equal(data.labels.length, 26);
+    assert.equal(data.labels[0], slices[2].startDate.toLocaleDateString());
+    assert.equal(data.datasets[0].data[0], 2);
+    assert.equal(data.datasets[1].data[25], 270);
 });
