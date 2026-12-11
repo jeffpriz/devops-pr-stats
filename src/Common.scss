@@ -55,6 +55,22 @@
     width: 500px;
 }
 
+.prinfo-size-panel {
+    position: relative;
+
+    .prinfo-size-panel-dimmed {
+        opacity: 0.35;
+    }
+
+    .prinfo-size-panel-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
 .prinfo-equal-width-panel {
     box-sizing: border-box;
     min-width: 500px;

@@ -6,6 +6,36 @@ const { GitRestClient, LineDiffBlockChangeType, VersionControlChangeType, GitVer
 const { retrievePRSize } = require("../node_modules/.cache/pr-size-tests/contributions/PRInfo/prSize.js");
 const { getPRDurationSlices } = require("../node_modules/.cache/pr-size-tests/contributions/PRInfo/statKeepers.js");
 const { getSizeTrendChartInfo, sizeTrendChartOptions } = require("../node_modules/.cache/pr-size-tests/contributions/PRInfo/ChartingInfo.js");
+const React = require("react");
+const { renderToStaticMarkup } = require("react-dom/server");
+const Module = require("node:module");
+const originalLoad = Module._load;
+let SizeLoadingPanel;
+try {
+    Module._load = function(request, ...args) {
+        if(request === "azure-devops-ui/Spinner") {
+            return { Spinner: ({ label }) => React.createElement("span", null, label), SpinnerSize: { medium: "medium" } };
+        }
+        return originalLoad.call(this, request, ...args);
+    };
+    ({ SizeLoadingPanel } = require("../node_modules/.cache/pr-size-tests/contributions/PRInfo/SizeLoadingPanel.js"));
+} finally {
+    Module._load = originalLoad;
+}
+
+test("size loading panel dims its contents and displays a loading indicator only while loading", () => {
+    const render = loading => renderToStaticMarkup(React.createElement(SizeLoadingPanel, { loading }, "Size data"));
+    const loading = render(true);
+    assert.match(loading, /aria-busy="true"/);
+    assert.match(loading, /prinfo-size-panel-dimmed/);
+    assert.match(loading, /role="status"/);
+    assert.match(loading, /Loading\.\.\./);
+    assert.match(loading, /Size data/);
+    const complete = render(false);
+    assert.match(complete, /aria-busy="false"/);
+    assert.match(complete, /Size data/);
+    assert.doesNotMatch(complete, /prinfo-size-panel-dimmed|role="status"|Loading\.\.\./);
+});
 
 test("retrieves a single-file, single-line PR using project-scoped API requests", async () => {
     const client = new GitRestClient();

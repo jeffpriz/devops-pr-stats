@@ -27,6 +27,7 @@ import { tooltipString } from "azure-devops-ui/Utilities/Date";
 import { matchesBranch } from "./branchFilter";
 import { applyThemeToCharts } from "./ChartingInfo";
 import { retrievePRSize } from "./prSize";
+import { SizeLoadingPanel } from "./SizeLoadingPanel";
 
 
 interface IRepositoryServiceHubContentState {
@@ -835,6 +836,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                 </div>
                                                 <div className="flex-column" style={{minWidth:"500px"}}>
                                                     <div className="flex-row">
+                                                    <SizeLoadingPanel loading={this.sizeLoading}>
                                                     <Card className="prinfo-equal-width-panel" titleProps={{text: "Average Pull Request Size"}}>
                                                         <div className="prinfo-size-content">
                                                             <div className="prinfo-size-metrics">
@@ -857,9 +859,11 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                             }
                                                         </div>
                                                     </Card>
+                                                    </SizeLoadingPanel>
                                                     </div>
                                                     <div className="flex-row">
                                                         <div className="flex-cell" style={{minWidth:"500px"}}>
+                                                        <SizeLoadingPanel loading={this.sizeLoading}>
                                                         <Card className="prinfo-equal-width-panel" titleProps={{ text:"Size Trends (2 week interval)"}}>
                                                             <div className="flex-cell">
                                                             <table>
@@ -872,6 +876,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                             </table>
                                                             </div>
                                                         </Card>
+                                                        </SizeLoadingPanel>
                                                         </div>
                                                     </div>
                                                 </div>
