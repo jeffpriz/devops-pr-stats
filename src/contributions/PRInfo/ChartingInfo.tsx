@@ -192,9 +192,11 @@ export function getDurationBarChartInfo(data:statKeepers.IDurationSlice[]):IBarC
 
 export function getSizeTrendChartInfo(data:statKeepers.IDurationSlice[])
 {
-  var d:{labels:string[], datasets:{label:string, data:(number|null)[], borderColor:string, backgroundColor:string, fill:boolean, yAxisID:string}[]} = {labels:[], datasets:[]};
-  var filesDataset = {label:"Running Average Files Changed", data:[] as (number|null)[], borderColor:"#0078d4", backgroundColor:"#0078d4", fill:false, yAxisID:"files"};
-  var linesDataset = {label:"Running Average Lines Changed", data:[] as (number|null)[], borderColor:RunningAverageChartColor, backgroundColor:RunningAverageChartColor, fill:false, yAxisID:"lines"};
+  var d:{labels:string[], datasets:{type:string, label:string, data:(number|null)[], borderColor:string, backgroundColor:string, fill:boolean, yAxisID:string}[]} = {labels:[], datasets:[]};
+  var filesDataset = {type:"line", label:"Running Average Files Changed", data:[] as (number|null)[], borderColor:"#0078d4", backgroundColor:"#0078d4", fill:false, yAxisID:"files"};
+  var linesDataset = {type:"line", label:"Running Average Lines Changed", data:[] as (number|null)[], borderColor:RunningAverageChartColor, backgroundColor:RunningAverageChartColor, fill:false, yAxisID:"lines"};
+  var periodFilesDataset = {type:"bar", label:"Avg. Files Changed For Dates", data:[] as (number|null)[], borderColor:"#0078d4", backgroundColor:"rgba(0,120,212,0.4)", fill:true, yAxisID:"files"};
+  var periodLinesDataset = {type:"bar", label:"Avg. Lines Changed For Dates", data:[] as (number|null)[], borderColor:RunningAverageChartColor, backgroundColor:"rgba(255,102,0,0.4)", fill:true, yAxisID:"lines"};
 
   if(data.length > 26)
   {
@@ -204,10 +206,14 @@ export function getSizeTrendChartInfo(data:statKeepers.IDurationSlice[])
       d.labels.push(thisSlice.startDate.toLocaleDateString());
       filesDataset.data.push(thisSlice.runningSizedPRCount > 0 ? Number.parseFloat((thisSlice.runningFiles / thisSlice.runningSizedPRCount).toFixed(2)) : null);
       linesDataset.data.push(thisSlice.runningSizedPRCount > 0 ? Number.parseFloat((thisSlice.runningLines / thisSlice.runningSizedPRCount).toFixed(2)) : null);
+      periodFilesDataset.data.push(thisSlice.sizedPRCount > 0 ? Number.parseFloat((thisSlice.files / thisSlice.sizedPRCount).toFixed(2)) : null);
+      periodLinesDataset.data.push(thisSlice.sizedPRCount > 0 ? Number.parseFloat((thisSlice.lines / thisSlice.sizedPRCount).toFixed(2)) : null);
   });
 
   d.datasets.push(filesDataset);
   d.datasets.push(linesDataset);
+  d.datasets.push(periodFilesDataset);
+  d.datasets.push(periodLinesDataset);
   return d;
 }
 

@@ -18,7 +18,7 @@ import { Toast } from "azure-devops-ui/Toast";
 import { ZeroData, ZeroDataActionType } from "azure-devops-ui/ZeroData";
 import { Spinner, SpinnerSize } from "azure-devops-ui/Spinner";
 import * as statKeepers from "./statKeepers";
-import { Doughnut, Bar, Line } from 'react-chartjs-2';
+import { Doughnut, Bar } from 'react-chartjs-2';
 import { Dropdown } from "azure-devops-ui/Dropdown";
 import { IListBoxItem } from "azure-devops-ui/ListBox";
 import { Observer } from "azure-devops-ui/Observer";
@@ -864,10 +864,10 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                             <div className="flex-cell">
                                                             <table>
                                                                     <tr><td>
-                                                                    <div className="flex-cell"><Line data={sizeTrendChartData} options={sizeTrendChartOptions} height={200}></Line></div>
+                                                                    <div className="flex-cell"><Bar data={sizeTrendChartData} options={sizeTrendChartOptions} height={200}></Bar></div>
                                                                     </td></tr>
                                                                     <tr><td>
-                                                                    <div className="flex-cell body-xs">Lines changed = lines added + lines removed</div>
+                                                                    <div className="flex-cell body-xs">Period averages are per pull request with available size data. Lines changed = lines added + lines removed</div>
                                                                     </td></tr>
                                                             </table>
                                                             </div>
