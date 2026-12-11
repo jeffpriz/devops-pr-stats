@@ -1,4 +1,4 @@
-import { FileDiff, GitRestClient } from "azure-devops-extension-api/Git";
+import { FileDiff, GitRestClient, GitVersionOptions, GitVersionType, VersionControlChangeType } from "azure-devops-extension-api/Git";
 import { getPRSizeFromChanges, IPRSize } from "./statKeepers";
 
 export async function retrievePRSize(client:GitRestClient, repositoryId:string, projectId:string, pullRequestId:number, diffBatchSize:number):Promise<IPRSize>
@@ -20,7 +20,7 @@ export async function retrievePRSize(client:GitRestClient, repositoryId:string, 
         throw new Error("The pull request iteration is missing its comparison commits.");
     }
 
-    let fileChanges:{path:string, originalPath:string}[] = [];
+    let fileChanges:{path:string, originalPath:string, changeType:VersionControlChangeType}[] = [];
     let skip = 0;
     do
     {
@@ -28,7 +28,7 @@ export async function retrievePRSize(client:GitRestClient, repositoryId:string, 
         (changes.changeEntries || []).forEach(c => {
             if(c.item && !c.item.isFolder)
             {
-                fileChanges.push({path:c.item.path, originalPath:c.originalPath || c.item.path});
+                fileChanges.push({path:c.item.path, originalPath:c.originalPath || c.item.path, changeType:c.changeType});
             }
         });
         if(changes.nextSkip && changes.nextSkip <= skip)
@@ -40,14 +40,53 @@ export async function retrievePRSize(client:GitRestClient, repositoryId:string, 
     while(skip > 0);
 
     let diffs:FileDiff[] = [];
-    for(let i = 0; i < fileChanges.length; i += diffBatchSize)
+    let singleVersionLines = 0;
+    const diffChanges:{path:string, originalPath:string}[] = [];
+    for(const change of fileChanges)
+    {
+        const isAdd = (change.changeType & VersionControlChangeType.Add) !== 0;
+        const isDelete = (change.changeType & VersionControlChangeType.Delete) !== 0;
+        const isRename = (change.changeType & VersionControlChangeType.Rename) !== 0;
+        if(isAdd !== isDelete && !isRename)
+        {
+            const version = {
+                version: isAdd ? lastIteration.sourceRefCommit.commitId : lastIteration.commonRefCommit.commitId,
+                versionType: GitVersionType.Commit,
+                versionOptions: GitVersionOptions.None
+            };
+            const path = isAdd ? change.path : change.originalPath;
+            const item = await client.getItem(repositoryId, path, projectId, undefined, undefined, true, undefined, undefined, version);
+            if(!item.contentMetadata)
+            {
+                throw new Error("File content metadata is unavailable for " + path);
+            }
+            if(!item.contentMetadata.isBinary)
+            {
+                const content = await client.getItemText(repositoryId, path, projectId, undefined, undefined, undefined, undefined, undefined, version);
+                if(typeof content !== "string")
+                {
+                    throw new Error("File content is unavailable for " + path);
+                }
+                const lineBreaks = content.match(/\r\n|\r|\n/g);
+                singleVersionLines += (lineBreaks ? lineBreaks.length : 0) + (content.length > 0 && !/[\r\n]$/.test(content) ? 1 : 0);
+            }
+        }
+        else
+        {
+            diffChanges.push({path:change.path, originalPath:change.originalPath});
+        }
+    }
+
+    for(let i = 0; i < diffChanges.length; i += diffBatchSize)
     {
         const batch = await client.getFileDiffs({
             baseVersionCommit: lastIteration.commonRefCommit.commitId,
             targetVersionCommit: lastIteration.sourceRefCommit.commitId,
-            fileDiffParams: fileChanges.slice(i, i + diffBatchSize)
+            fileDiffParams: diffChanges.slice(i, i + diffBatchSize)
         }, projectId, repositoryId);
         diffs = diffs.concat(batch);
     }
-    return getPRSizeFromChanges(fileChanges.length, diffs);
+    const size = getPRSizeFromChanges(fileChanges.length, diffs);
+    size.lines += singleVersionLines;
+    return size;
 }

@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 
 global.self = globalThis;
-const { GitRestClient, LineDiffBlockChangeType } = require("azure-devops-extension-api/Git");
+const { GitRestClient, LineDiffBlockChangeType, VersionControlChangeType, GitVersionType } = require("azure-devops-extension-api/Git");
 const { retrievePRSize } = require("../node_modules/.cache/pr-size-tests/contributions/PRInfo/prSize.js");
 const { getPRDurationSlices } = require("../node_modules/.cache/pr-size-tests/contributions/PRInfo/statKeepers.js");
 const { getSizeTrendChartInfo, sizeTrendChartOptions } = require("../node_modules/.cache/pr-size-tests/contributions/PRInfo/ChartingInfo.js");
@@ -53,6 +53,79 @@ test("pages changed files, ignores folders and batches renamed files", async () 
     };
     assert.deepEqual(await retrievePRSize(client, "repo-id", "project-id", 40, 1), { files: 2, lines: 6 });
     assert.deepEqual(calls, [[2, "project-id", 0], [2, "project-id", 2]]);
+});
+
+test("counts added and deleted files alongside edited and renamed files", async () => {
+    const client = new GitRestClient();
+    const reads = [];
+    client.beginRequest = async request => {
+        const path = request.routeTemplate;
+        if(path.endsWith("/changes")) {
+            return { changeEntries: [
+                { changeType: VersionControlChangeType.Add | VersionControlChangeType.Edit, item: { path: "/added" } },
+                { changeType: VersionControlChangeType.Delete, item: { path: "/deleted" } },
+                { changeType: VersionControlChangeType.Rename | VersionControlChangeType.Edit, item: { path: "/new" }, originalPath: "/old" },
+                { changeType: VersionControlChangeType.Edit, item: { path: "/edited" } }
+            ], nextSkip: 0 };
+        }
+        if(path.endsWith("/FileDiffs")) {
+            assert.deepEqual(request.body.fileDiffParams, [
+                { path: "/new", originalPath: "/old" },
+                { path: "/edited", originalPath: "/edited" }
+            ]);
+            return [
+                { lineDiffBlocks: [{ changeType: LineDiffBlockChangeType.Edit, originalLinesCount: 1, modifiedLinesCount: 2 }] },
+                { lineDiffBlocks: [{ changeType: LineDiffBlockChangeType.Add, modifiedLinesCount: 1 }] }
+            ];
+        }
+        if(path.endsWith("/Items/{*path}")) {
+            const query = request.queryParams;
+            assert.equal(request.routeValues.project, "project-id");
+            assert.equal(query.versionDescriptor.versionType, GitVersionType.Commit);
+            reads.push([query.path, query.versionDescriptor.version, request.httpResponseType || "json"]);
+            if(request.httpResponseType === "text/plain") {
+                return query.path === "/added" ? "first\r\nsecond" : "one\ntwo\nthree\n";
+            }
+            return { contentMetadata: { isBinary: false } };
+        }
+        return [{ id: 1, commonRefCommit: { commitId: "base" }, sourceRefCommit: { commitId: "source" } }];
+    };
+    assert.deepEqual(await retrievePRSize(client, "repo-id", "project-id", 40, 100), { files: 4, lines: 9 });
+    assert.deepEqual(reads, [
+        ["/added", "source", "json"], ["/added", "source", "text/plain"],
+        ["/deleted", "base", "json"], ["/deleted", "base", "text/plain"]
+    ]);
+});
+
+test("counts empty files, unterminated lines and binary files correctly", async () => {
+    const client = {
+        getPullRequestIterations: async () => [{ id: 1, commonRefCommit: { commitId: "base" }, sourceRefCommit: { commitId: "source" } }],
+        getPullRequestIterationChanges: async () => ({ changeEntries: [
+            { changeType: VersionControlChangeType.Add, item: { path: "/empty" } },
+            { changeType: VersionControlChangeType.Add, item: { path: "/line" } },
+            { changeType: VersionControlChangeType.Delete, item: { path: "/binary" } }
+        ], nextSkip: 0 }),
+        getItem: async (repo, path) => ({ contentMetadata: { isBinary: path === "/binary" } }),
+        getItemText: async (repo, path) => {
+            assert.notEqual(path, "/binary");
+            return path === "/empty" ? "" : "unterminated";
+        }
+    };
+    assert.deepEqual(await retrievePRSize(client, "repo", "project", 40, 100), { files: 3, lines: 1 });
+});
+
+test("propagates errors retrieving added and deleted file contents", async () => {
+    const client = {
+        getPullRequestIterations: async () => [{ id: 1, commonRefCommit: { commitId: "base" }, sourceRefCommit: { commitId: "source" } }],
+        getPullRequestIterationChanges: async () => ({ changeEntries: [
+            { changeType: VersionControlChangeType.Add, item: { path: "/denied" } }
+        ], nextSkip: 0 }),
+        getItem: async () => { throw new Error("access denied"); }
+    };
+    await assert.rejects(retrievePRSize(client, "repo", "project", 40, 100), /access denied/);
+    client.getItem = async () => ({ contentMetadata: { isBinary: false } });
+    client.getItemText = async () => { throw new Error("content unavailable"); };
+    await assert.rejects(retrievePRSize(client, "repo", "project", 40, 100), /content unavailable/);
 });
 
 test("reports missing project and API failures instead of treating them as zero", async () => {
