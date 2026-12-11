@@ -62,6 +62,23 @@ test("retrieves a single-file, single-line PR using project-scoped API requests"
     assert.equal(requests[1].queryParams.$compareTo, 0);
 });
 
+test("never requests more than 10 file diffs at once", async () => {
+    const sizes = [];
+    const client = {
+        getPullRequestIterations: async () => [{ id: 1, commonRefCommit: { commitId: "base" }, sourceRefCommit: { commitId: "source" } }],
+        getPullRequestIterationChanges: async () => ({
+            changeEntries: Array.from({ length: 25 }, (_, i) => ({ item: { path: "/f" + i } })),
+            nextSkip: 0
+        }),
+        getFileDiffs: async criteria => {
+            sizes.push(criteria.fileDiffParams.length);
+            return criteria.fileDiffParams.map(() => ({ lineDiffBlocks: [{ changeType: LineDiffBlockChangeType.Add, modifiedLinesCount: 1 }] }));
+        }
+    };
+    assert.deepEqual(await retrievePRSize(client, "repo", "project", 40, 100), { files: 25, lines: 25 });
+    assert.deepEqual(sizes, [10, 10, 5]);
+});
+
 test("pages changed files, ignores folders and batches renamed files", async () => {
     const calls = [];
     const client = {

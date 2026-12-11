@@ -76,7 +76,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
     private mondayBeforeEarliestPR:Date = new Date();
     private durationSlices:statKeepers.IDurationSlice[] = [];
     private readonly sizeRequestConcurrency:number = 5;
-    private readonly diffBatchSize:number = 100;
+    private readonly diffBatchSize:number = 10;
     private prSizeRequests:Map<number, Promise<statKeepers.IPRSize | undefined>> = new Map<number, Promise<statKeepers.IPRSize | undefined>>();
     private prSizes:Map<number, statKeepers.IPRSize> = new Map<number, statKeepers.IPRSize>();
     private sizeLoadToken:number = 0;
