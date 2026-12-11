@@ -6,6 +6,36 @@ const { GitRestClient, LineDiffBlockChangeType, VersionControlChangeType, GitVer
 const { retrievePRSize } = require("../node_modules/.cache/pr-size-tests/contributions/PRInfo/prSize.js");
 const { getPRDurationSlices } = require("../node_modules/.cache/pr-size-tests/contributions/PRInfo/statKeepers.js");
 const { getSizeTrendChartInfo, sizeTrendChartOptions } = require("../node_modules/.cache/pr-size-tests/contributions/PRInfo/ChartingInfo.js");
+const React = require("react");
+const { renderToStaticMarkup } = require("react-dom/server");
+const Module = require("node:module");
+const originalLoad = Module._load;
+let SizeLoadingPanel;
+try {
+    Module._load = function(request, ...args) {
+        if(request === "azure-devops-ui/Spinner") {
+            return { Spinner: ({ label }) => React.createElement("span", null, label), SpinnerSize: { medium: "medium" } };
+        }
+        return originalLoad.call(this, request, ...args);
+    };
+    ({ SizeLoadingPanel } = require("../node_modules/.cache/pr-size-tests/contributions/PRInfo/SizeLoadingPanel.js"));
+} finally {
+    Module._load = originalLoad;
+}
+
+test("size loading panel dims its contents and displays a loading indicator only while loading", () => {
+    const render = loading => renderToStaticMarkup(React.createElement(SizeLoadingPanel, { loading }, "Size data"));
+    const loading = render(true);
+    assert.match(loading, /aria-busy="true"/);
+    assert.match(loading, /prinfo-size-panel-dimmed/);
+    assert.match(loading, /role="status"/);
+    assert.match(loading, /Loading\.\.\./);
+    assert.match(loading, /Size data/);
+    const complete = render(false);
+    assert.match(complete, /aria-busy="false"/);
+    assert.match(complete, /Size data/);
+    assert.doesNotMatch(complete, /prinfo-size-panel-dimmed|role="status"|Loading\.\.\./);
+});
 
 test("retrieves a single-file, single-line PR using project-scoped API requests", async () => {
     const client = new GitRestClient();
@@ -145,26 +175,32 @@ test("a single completed PR appears in the size trend", () => {
     assert.equal(slices[0].lines, 1);
 });
 
-test("the combined size trend shows running averages on separate axes", () => {
+test("the combined size trend shows period and running averages on separate axes", () => {
     const dates = [new Date(2026, 0, 1), new Date(2026, 0, 15), new Date(2026, 0, 29)];
     const data = getSizeTrendChartInfo([
-        { startDate: dates[0], runningSizedPRCount: 0 },
-        { startDate: dates[1], runningSizedPRCount: 2, runningFiles: 3, runningLines: 24 },
-        { startDate: dates[2], runningSizedPRCount: 3, runningFiles: 5, runningLines: 30 }
+        { startDate: dates[0], sizedPRCount: 0, runningSizedPRCount: 0 },
+        { startDate: dates[1], sizedPRCount: 2, files: 3, lines: 24, runningSizedPRCount: 2, runningFiles: 3, runningLines: 24 },
+        { startDate: dates[2], sizedPRCount: 1, files: 2, lines: 6, runningSizedPRCount: 3, runningFiles: 5, runningLines: 30 }
     ]);
     assert.deepEqual(data.labels, dates.map(date => date.toLocaleDateString()));
-    assert.equal(data.datasets.length, 2);
+    assert.equal(data.datasets.length, 4);
     assert.deepEqual(data.datasets[0].data, [null, 1.5, 1.67]);
     assert.deepEqual(data.datasets[1].data, [null, 12, 10]);
-    assert.deepEqual(data.datasets.map(dataset => dataset.yAxisID), ["files", "lines"]);
+    assert.deepEqual(data.datasets[2].data, [null, 1.5, 2]);
+    assert.deepEqual(data.datasets[3].data, [null, 12, 6]);
+    assert.deepEqual(data.datasets.map(dataset => dataset.type), ["line", "line", "bar", "bar"]);
+    assert.deepEqual(data.datasets.map(dataset => dataset.yAxisID), ["files", "lines", "files", "lines"]);
     assert.notEqual(data.datasets[0].borderColor, data.datasets[1].borderColor);
     assert.deepEqual(sizeTrendChartOptions.scales.yAxes.map(axis => axis.id), ["files", "lines"]);
 });
 
 test("the size trend is empty without slices and shows at most the latest 26", () => {
-    assert.deepEqual(getSizeTrendChartInfo([]).datasets.map(dataset => dataset.data), [[], []]);
+    assert.deepEqual(getSizeTrendChartInfo([]).datasets.map(dataset => dataset.data), [[], [], [], []]);
     const slices = Array.from({ length: 28 }, (_, index) => ({
         startDate: new Date(2026, 0, index + 1),
+        sizedPRCount: 1,
+        files: index,
+        lines: index * 10,
         runningSizedPRCount: 1,
         runningFiles: index,
         runningLines: index * 10
@@ -174,4 +210,16 @@ test("the size trend is empty without slices and shows at most the latest 26", (
     assert.equal(data.labels[0], slices[2].startDate.toLocaleDateString());
     assert.equal(data.datasets[0].data[0], 2);
     assert.equal(data.datasets[1].data[25], 270);
+    assert.equal(data.datasets[2].data[0], 2);
+    assert.equal(data.datasets[3].data[25], 270);
+});
+
+test("period size bars distinguish unavailable sizes from zero-sized PRs", () => {
+    const data = getSizeTrendChartInfo([
+        { startDate: new Date(2026, 0, 1), PRCount: 2, sizedPRCount: 1, files: 0, lines: 0, runningSizedPRCount: 1, runningFiles: 0, runningLines: 0 },
+        { startDate: new Date(2026, 0, 15), PRCount: 1, sizedPRCount: 0, files: 0, lines: 0, runningSizedPRCount: 1, runningFiles: 0, runningLines: 0 }
+    ]);
+    assert.deepEqual(data.datasets[0].data, [0, 0]);
+    assert.deepEqual(data.datasets[2].data, [0, null]);
+    assert.deepEqual(data.datasets[3].data, [0, null]);
 });

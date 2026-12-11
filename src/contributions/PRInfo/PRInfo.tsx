@@ -18,7 +18,7 @@ import { Toast } from "azure-devops-ui/Toast";
 import { ZeroData, ZeroDataActionType } from "azure-devops-ui/ZeroData";
 import { Spinner, SpinnerSize } from "azure-devops-ui/Spinner";
 import * as statKeepers from "./statKeepers";
-import { Doughnut, Bar, Line } from 'react-chartjs-2';
+import { Doughnut, Bar } from 'react-chartjs-2';
 import { Dropdown } from "azure-devops-ui/Dropdown";
 import { IListBoxItem } from "azure-devops-ui/ListBox";
 import { Observer } from "azure-devops-ui/Observer";
@@ -27,6 +27,7 @@ import { tooltipString } from "azure-devops-ui/Utilities/Date";
 import { matchesBranch } from "./branchFilter";
 import { applyThemeToCharts } from "./ChartingInfo";
 import { retrievePRSize } from "./prSize";
+import { SizeLoadingPanel } from "./SizeLoadingPanel";
 
 
 interface IRepositoryServiceHubContentState {
@@ -835,6 +836,7 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                 </div>
                                                 <div className="flex-column" style={{minWidth:"500px"}}>
                                                     <div className="flex-row">
+                                                    <SizeLoadingPanel loading={this.sizeLoading}>
                                                     <Card className="prinfo-equal-width-panel" titleProps={{text: "Average Pull Request Size"}}>
                                                         <div className="prinfo-size-content">
                                                             <div className="prinfo-size-metrics">
@@ -857,21 +859,24 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                             }
                                                         </div>
                                                     </Card>
+                                                    </SizeLoadingPanel>
                                                     </div>
                                                     <div className="flex-row">
                                                         <div className="flex-cell" style={{minWidth:"500px"}}>
+                                                        <SizeLoadingPanel loading={this.sizeLoading}>
                                                         <Card className="prinfo-equal-width-panel" titleProps={{ text:"Size Trends (2 week interval)"}}>
                                                             <div className="flex-cell">
                                                             <table>
                                                                     <tr><td>
-                                                                    <div className="flex-cell"><Line data={sizeTrendChartData} options={sizeTrendChartOptions} height={200}></Line></div>
+                                                                    <div className="flex-cell"><Bar data={sizeTrendChartData} options={sizeTrendChartOptions} height={200}></Bar></div>
                                                                     </td></tr>
                                                                     <tr><td>
-                                                                    <div className="flex-cell body-xs">Lines changed = lines added + lines removed</div>
+                                                                    <div className="flex-cell body-xs">Period averages are per pull request with available size data. Lines changed = lines added + lines removed</div>
                                                                     </td></tr>
                                                             </table>
                                                             </div>
                                                         </Card>
+                                                        </SizeLoadingPanel>
                                                         </div>
                                                     </div>
                                                 </div>
