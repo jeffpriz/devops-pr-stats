@@ -55,14 +55,14 @@ export async function retrievePRSize(client:GitRestClient, repositoryId:string, 
                 versionOptions: GitVersionOptions.None
             };
             const path = isAdd ? change.path : change.originalPath;
-            const item = await client.getItem(repositoryId, path, projectId, undefined, undefined, true, undefined, undefined, version);
+            const item = await client.getItem(repositoryId, path, projectId, undefined, undefined, true, undefined, undefined, version, undefined, true);
             if(!item.contentMetadata)
             {
                 throw new Error("File content metadata is unavailable for " + path);
             }
             if(!item.contentMetadata.isBinary)
             {
-                const content = await client.getItemText(repositoryId, path, projectId, undefined, undefined, undefined, undefined, undefined, version);
+                const content = await client.getItemText(repositoryId, path, projectId, undefined, undefined, undefined, undefined, undefined, version, undefined, true);
                 if(typeof content !== "string")
                 {
                     throw new Error("File content is unavailable for " + path);

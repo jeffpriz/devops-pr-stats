@@ -82,6 +82,7 @@ test("counts added and deleted files alongside edited and renamed files", async 
             const query = request.queryParams;
             assert.equal(request.routeValues.project, "project-id");
             assert.equal(query.versionDescriptor.versionType, GitVersionType.Commit);
+            assert.equal(query.resolveLfs, true);
             reads.push([query.path, query.versionDescriptor.version, request.httpResponseType || "json"]);
             if(request.httpResponseType === "text/plain") {
                 return query.path === "/added" ? "first\r\nsecond" : "one\ntwo\nthree\n";
