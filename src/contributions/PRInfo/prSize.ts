@@ -77,6 +77,8 @@ export async function retrievePRSize(client:GitRestClient, repositoryId:string, 
         }
     }
 
+    // The file diffs API only accepts between 1 and 10 files per request.
+    diffBatchSize = Math.max(1, Math.min(10, Math.floor(diffBatchSize) || 1));
     for(let i = 0; i < diffChanges.length; i += diffBatchSize)
     {
         const batch = await client.getFileDiffs({
