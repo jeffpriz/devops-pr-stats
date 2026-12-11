@@ -1,5 +1,5 @@
 import * as React from "react";
-import { GitPullRequest, PullRequestStatus } from "azure-devops-extension-api/Git";
+import { GitPullRequest, PullRequestStatus, FileDiff, LineDiffBlockChangeType } from "azure-devops-extension-api/Git";
 
 
 
@@ -34,7 +34,19 @@ export interface IDurationSlice
     PRCount:number,
     minutes:number,
     runningTotalMinutes:number,
-    runningTotalCount:number
+    runningTotalCount:number,
+    sizedPRCount:number,
+    files:number,
+    lines:number,
+    runningSizedPRCount:number,
+    runningFiles:number,
+    runningLines:number
+}
+
+export interface IPRSize
+{
+    files:number,
+    lines:number
 }
 
 export function CompareINameCountByValue(n1:INameCount, n2:INameCount)
@@ -148,7 +160,7 @@ export function getMillisecondsToTime(duration:number):IPRDuration {
   }
 
 
-  export function getPRDurationSlices(pullRequests:GitPullRequest[]):IDurationSlice[]
+  export function getPRDurationSlices(pullRequests:GitPullRequest[], sizes?:Map<number,IPRSize>):IDurationSlice[]
   {
 
     let slices:IDurationSlice[] = [];
@@ -157,11 +169,14 @@ export function getMillisecondsToTime(duration:number):IPRDuration {
     let mathDate:Date = new Date(sliceDate);
     let runningTotalCount:number = 0;
     let runningTotalMinutes:number = 0;
+    let runningSizedCount:number = 0;
+    let runningFiles:number = 0;
+    let runningLines:number = 0;
     //console.log("monday before earliest PR: " + sliceDate.toLocaleString());
     //console.log("PR NDX " + ndx.toString());
-    if(ndx > 0)
+    if(ndx >= 0)
     {
-        let newSlice:IDurationSlice = {startDate:sliceDate,PRCount:0, minutes:0, runningTotalCount:0, runningTotalMinutes:0};
+        let newSlice:IDurationSlice = {startDate:sliceDate,PRCount:0, minutes:0, runningTotalCount:0, runningTotalMinutes:0, sizedPRCount:0, files:0, lines:0, runningSizedPRCount:0, runningFiles:0, runningLines:0};
         let nextSliceDate:Date =new Date(mathDate.setDate((mathDate.getDate() + 14)));
         //console.log("newsliceDate : " + sliceDate.toLocaleString() + "   next sliceDate : " + nextSliceDate.toLocaleString());
         do
@@ -170,19 +185,19 @@ export function getMillisecondsToTime(duration:number):IPRDuration {
             let isthisPRinSlice:boolean =false;
             let thisPR:GitPullRequest = pullRequests[ndx];
             //console.log(thisPR.closedDate.toLocaleString());
-            if(thisPR.closedDate > nextSliceDate) // we have a PR that goes to a future slice, we're done with the current slice.
+            if(thisPR.closedDate >= nextSliceDate) // we have a PR that goes to a future slice, we're done with the current slice.
             {
                 //console.log("new slice push");
-                slices.push({startDate: newSlice.startDate, minutes:newSlice.minutes, PRCount:newSlice.PRCount, runningTotalCount:runningTotalCount, runningTotalMinutes:runningTotalMinutes});                
+                slices.push({startDate: newSlice.startDate, minutes:newSlice.minutes, PRCount:newSlice.PRCount, runningTotalCount:runningTotalCount, runningTotalMinutes:runningTotalMinutes, sizedPRCount:newSlice.sizedPRCount, files:newSlice.files, lines:newSlice.lines, runningSizedPRCount:runningSizedCount, runningFiles:runningFiles, runningLines:runningLines});                
                 sliceDate = new Date(nextSliceDate);
 
-                newSlice = {startDate:sliceDate, PRCount:0, minutes:0, runningTotalCount:runningTotalCount, runningTotalMinutes:runningTotalMinutes};
+                newSlice = {startDate:sliceDate, PRCount:0, minutes:0, runningTotalCount:runningTotalCount, runningTotalMinutes:runningTotalMinutes, sizedPRCount:0, files:0, lines:0, runningSizedPRCount:runningSizedCount, runningFiles:runningFiles, runningLines:runningLines};
                 mathDate = new Date(sliceDate);
                 nextSliceDate = new Date(mathDate.setDate((mathDate.getDate() + 14)));               
                 addedSlice = true;
                 //console.log("newsliceDate : " + sliceDate.toLocaleString() + "   next sliceDate : " + nextSliceDate.toLocaleString());
             }
-            if(thisPR.closedDate > sliceDate && thisPR.closedDate < nextSliceDate)
+            if(thisPR.closedDate >= sliceDate && thisPR.closedDate < nextSliceDate)
             {
                // console.log("adding this PR to the slice --" + thisPR.pullRequestId.toString());
                 newSlice.PRCount +=1;
@@ -190,6 +205,16 @@ export function getMillisecondsToTime(duration:number):IPRDuration {
                 newSlice.minutes += thisPRDuration;
                 runningTotalMinutes += thisPRDuration;
                 runningTotalCount +=1;
+                let thisPRSize = sizes ? sizes.get(thisPR.pullRequestId) : undefined;
+                if(thisPRSize)
+                {
+                    newSlice.sizedPRCount += 1;
+                    newSlice.files += thisPRSize.files;
+                    newSlice.lines += thisPRSize.lines;
+                    runningSizedCount += 1;
+                    runningFiles += thisPRSize.files;
+                    runningLines += thisPRSize.lines;
+                }
                 isthisPRinSlice = true;
             }
             
@@ -206,8 +231,30 @@ export function getMillisecondsToTime(duration:number):IPRDuration {
 
         }
         while(ndx>=0);
-        slices.push({startDate: newSlice.startDate, minutes:newSlice.minutes, PRCount:newSlice.PRCount, runningTotalCount:runningTotalCount, runningTotalMinutes:runningTotalMinutes});                
+        slices.push({startDate: newSlice.startDate, minutes:newSlice.minutes, PRCount:newSlice.PRCount, runningTotalCount:runningTotalCount, runningTotalMinutes:runningTotalMinutes, sizedPRCount:newSlice.sizedPRCount, files:newSlice.files, lines:newSlice.lines, runningSizedPRCount:runningSizedCount, runningFiles:runningFiles, runningLines:runningLines});                
     }   
     return slices;
 
   }
+
+export function getPRSizeFromChanges(fileCount:number, diffs:FileDiff[]):IPRSize
+{
+    let lines:number = 0;
+    diffs.forEach(d => {
+        (d.lineDiffBlocks || []).forEach(b => {
+            if(b.changeType == LineDiffBlockChangeType.Add)
+            {
+                lines += b.modifiedLinesCount;
+            }
+            else if(b.changeType == LineDiffBlockChangeType.Delete)
+            {
+                lines += b.originalLinesCount;
+            }
+            else if(b.changeType == LineDiffBlockChangeType.Edit)
+            {
+                lines += b.modifiedLinesCount + b.originalLinesCount;
+            }
+        });
+    });
+    return {files:fileCount, lines:lines};
+}

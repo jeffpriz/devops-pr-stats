@@ -70,6 +70,19 @@
         width: 100%;
     }
 
+    .prinfo-size-content {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .prinfo-size-metrics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+        text-align: center;
+    }
+
     canvas {
         max-width: 100% !important;
     }

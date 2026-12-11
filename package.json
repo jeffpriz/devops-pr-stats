@@ -16,6 +16,7 @@
     "clean": "rimraf ./dist",
     "compile": "npm run clean && webpack --mode production",
     "compile:dev": "npm run clean && webpack --mode development",
+    "test:size": "tsc --module commonjs --outDir node_modules/.cache/pr-size-tests && node --test tests/pr-size.test.cjs",
     "build": "npm run compile",
     "build:dev": "npm run compile:dev && npm run postbuild",
     "postbuild": "npm run package-extension -- --rev-version",
