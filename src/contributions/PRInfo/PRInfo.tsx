@@ -836,24 +836,26 @@ class RepositoryServiceHubContent extends React.Component<{}, IRepositoryService
                                                 <div className="flex-column" style={{minWidth:"500px"}}>
                                                     <div className="flex-row">
                                                     <Card className="prinfo-equal-width-panel" titleProps={{text: "Average Pull Request Size"}}>
-                                                        <div className="flex-cell" style={{ flexWrap: "wrap", textAlign:"center"}}>
-                                                                <div className="flex-column" style={{ minWidth: "120px" }} key={1}>
+                                                        <div className="prinfo-size-content">
+                                                            <div className="prinfo-size-metrics">
+                                                                <div>
                                                                     <div className="body-m secondary-text">Files</div>
-                                                                    <div className="title-m primary-text flex-center">{this.sizedPRCount ? this.averageFiles.toFixed(1) : "—"}</div>
+                                                                    <div className="title-m primary-text">{this.sizedPRCount ? this.averageFiles.toFixed(1) : "—"}</div>
                                                                 </div>
-                                                                <div className="flex-column" style={{ minWidth: "120px" }} key={2}>
+                                                                <div>
                                                                     <div className="body-m secondary-text">Lines Changed</div>
-                                                                    <div className="title-m primary-text flex-center">{this.sizedPRCount ? this.averageLines.toFixed(1) : "—"}</div>
+                                                                    <div className="title-m primary-text">{this.sizedPRCount ? this.averageLines.toFixed(1) : "—"}</div>
                                                                 </div>
-                                                        </div>
-                                                        <div className="flex-cell body-xs">
-                                                            {this.sizeLoading ? "Loading size for pull requests... (" + this.sizedPRCount + " of " + this.PRCount + ")" : "Based on " + this.sizedPRCount + " of " + this.PRCount + " pull requests"}
-                                                        </div>
-                                                        {!this.sizeLoading && this.sizedPRCount < this.PRCount &&
-                                                            <div className="body-xs">
-                                                                Size could not be retrieved or calculated for some pull requests. 
                                                             </div>
-                                                        }
+                                                            <div className="body-xs">
+                                                                {this.sizeLoading ? "Loading size for pull requests... (" + this.sizedPRCount + " of " + this.PRCount + ")" : "Based on " + this.sizedPRCount + " of " + this.PRCount + " pull requests"}
+                                                            </div>
+                                                            {!this.sizeLoading && this.sizedPRCount < this.PRCount &&
+                                                                <div className="body-xs">
+                                                                    Size could not be retrieved or calculated for some pull requests.
+                                                                </div>
+                                                            }
+                                                        </div>
                                                     </Card>
                                                     </div>
                                                     <div className="flex-row">
