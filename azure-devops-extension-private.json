@@ -2,7 +2,7 @@
     "manifestVersion": 1,
     "id": "prApprovalReporttestversion",
     "publisher": "OneLuckiDev",
-    "version": "1.0.158",
+    "version": "1.0.159",
     "name": "Pull Request Completion Report",
     "description": "This will give you insights in to who is approving the Pull Requests for your repository.",
     "public": false,
@@ -84,6 +84,9 @@
         }
     ],
     "links": {
+        "privacypolicy": {
+            "uri": "https://github.com/jeffpriz/devops-pr-stats/blob/main/PRIVACY.md"
+        },
         "support": {
             "uri": "https://github.com/jeffpriz/devops-pr-stats/issues"
         },
