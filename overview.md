@@ -11,6 +11,9 @@ This Extension to Azure DevOps will give you a new Hub in your repositories sect
 
 ![reivewers](images/reviewerVote.JPG)
 
+## Privacy
+[Privacy Policy](https://github.com/jeffpriz/devops-pr-stats/blob/main/PRIVACY.md)
+
 ## Source
 [GitHub](https://github.com/jeffpriz/devops-pr-stats)
 
